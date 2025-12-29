@@ -1,0 +1,9 @@
+main.c
+main
+*.exe
+*.o
+*.key
+*.crt
+.*vscode 
+.*db
+.*git
