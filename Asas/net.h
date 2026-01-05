@@ -31,6 +31,11 @@
 #include <time.h>
 #include <pthread.h> 
 #include <netdb.h>
+#include <openssl/ssl.h>
+#include <openssl/err.h>
+
+// FIXED: Include http.h instead of redefining the struct to avoid conflicts
+#include "http.h" 
 
 /* --- Constants & Configuration --- */
 
@@ -66,7 +71,7 @@
 /**
  * @brief Configuration for the backend Django server.
  */
-struct django_server_info {
+ struct django_server_info {
     char *ip;       /**< Backend IP address (IPv4 string) */
     int port;       /**< Backend port number */
 };
@@ -143,11 +148,12 @@ void *logs_client_file(void *arg);
 
 /**
  * @brief Main event loop using I/O Multiplexing.
- * * Monitors the server socket for new connections using select().
- * NOTE: Data forwarding logic needs to be implemented within the loop.
- * * @param server_fd The main listening socket.
+ * * Monitors the client SSL and Django socket for data.
+ * * Bridges traffic between them (Client <-> Proxy <-> Django).
+ * * @param ssl The SSL structure for the client.
+ * @param django_fd The file descriptor for the backend.
  */
-void manage_multiple_clients(int server_fd);
+void manage_multiple_clients(SSL *ssl, int django_fd);
 
 /**
  * @brief Resource cleanup helper.

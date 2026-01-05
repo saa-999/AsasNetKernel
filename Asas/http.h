@@ -13,10 +13,11 @@
 #include <string.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <unistd.h>
 
 /* --- Constants --- */
 #define HEADER_END "\r\n\r\n"
-#define BUFFER_SIZE 4094
+#define BUFFER_SIZE 8192  // Increased for better throughput
 
 /* --- Data Structures --- */
 
@@ -45,6 +46,8 @@ typedef struct {
  * @param dest Buffer to store the extracted value.
  * @param dest_size Size of the destination buffer.
  */
+// Removed 'static' from prototype so it can be used if needed, or kept internal in .c
+// Ideally helper functions should not be in .h, but keeping as per user structure.
 void extract_header(const char *raw, const char *header_name, char *dest, size_t dest_size);
 
 /**
@@ -62,5 +65,15 @@ HttpRequest* parse_http_request(const char *raw_request, size_t raw_len);
  * * @param request Pointer to the HttpRequest to free.
  */
 void free_http_request(HttpRequest *request);
+
+/**
+ * @brief Forwards raw data to the Django backend.
+ * * Replaces the old django_recv which sent invalid pointers.
+ * * @param django_fd The file descriptor for the backend.
+ * @param data The raw data buffer.
+ * @param len The length of data to send.
+ * @return int Number of bytes sent, or -1 on error.
+ */
+int send_raw_to_django(int django_fd, const char *data, int len);
 
 #endif /* _HTTP_H */

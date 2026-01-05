@@ -92,12 +92,26 @@ HttpRequest* parse_http_request(const char *raw_request, size_t raw_len) {
                 memcpy(request->body, body_start, request->content_length);
                 request->body[request->content_length] = '\0'; // Null terminate just in case it is text
                 request->body_len = request->content_length;
+            } else {
+                // FIXED: Memory leak if malloc fails
+                free(request);
+                return NULL;
             }
         }
     }
 
     request->is_valid = 1;
     return request;
+}
+
+int send_raw_to_django(int django_fd, const char *data, int len) {
+    // FIXED: Sending the struct pointer (sizeof(http)) was wrong. 
+    // We now send the raw buffer data.
+    int sent = write(django_fd, data, len);
+    if (sent < 0) {
+        perror("send to django failed");
+    }
+    return sent;
 }
 
 void free_http_request(HttpRequest *request) {

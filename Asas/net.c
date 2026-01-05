@@ -59,7 +59,6 @@ int init_client_socket(int socket_fd) {
 
     new_socket_fd = accept(socket_fd, (struct sockaddr *)&client_addr, &addr_len);
     HANDLE_ERROR(new_socket_fd, "accept", -1, 0);
-    print_storage(&client_addr);
     set_socket_nonblocking(new_socket_fd);
 
     // Optional: Log the IP here using print_storage(&client_addr)
@@ -116,6 +115,7 @@ void *logs_client_file(void *arg) {
     // Take ownership of the allocated memory
     struct multi_client_info *info = (struct multi_client_info *)arg;
     
+    // FIXED: logic loop was weird (while(1) then exit). Removed loop for one-time log.
     if (!info) pthread_exit(NULL);
 
     FILE *log_file = fopen("client_logs.txt", "a");
@@ -138,60 +138,61 @@ void *logs_client_file(void *arg) {
     pthread_exit(NULL);
 }
 
-void manage_multiple_clients(int server_fd) {
-    fd_set read_fds;
-    fd_set temp_fds;
+void manage_multiple_clients(SSL *ssl, int django_fd) {
+    // FIXED: Replaced unsafe function pointers with a real event loop using select
+    fd_set master_set, read_set;
+    char buffer[RECV_BUFFER_SIZE];
     int max_fd;
-    struct timeval timeout;
-    int new_socket_fd;
-    int activity;
+    int client_fd = SSL_get_fd(ssl);
 
-    FD_ZERO(&read_fds);
-    FD_SET(server_fd, &read_fds);
-    max_fd = server_fd;
+    FD_ZERO(&master_set);
+    FD_SET(client_fd, &master_set);
+    FD_SET(django_fd, &master_set);
 
-    printf("Server listening on FD %d. Waiting for connections...\n", server_fd);
+    max_fd = (client_fd > django_fd) ? client_fd : django_fd;
 
     while (1) {
-        // Reset temp_fds as select() modifies it
-        temp_fds = read_fds;
-        
-        timeout.tv_sec = 5;
-        timeout.tv_usec = 0;
-
-        activity = select(max_fd + 1, &temp_fds, NULL, NULL, &timeout);
-
-        if (activity < 0 && errno != EINTR) {
-            perror("Select error");
-            continue;
-        }
-        if (activity == 0) {
-            // Timeout occurred, loop again
-            continue;
+        read_set = master_set;
+        // Wait for activity
+        if (select(max_fd + 1, &read_set, NULL, NULL, NULL) == -1) {
+            perror("select error");
+            break;
         }
 
-        // Iterate through all file descriptors to check for activity
-        for (int i = 0; i <= max_fd; i++) {
-            if (FD_ISSET(i, &temp_fds)) {
-                
-                if (i == server_fd) {
-                    // Case 1: New Incoming Connection
-                    new_socket_fd = init_client_socket(server_fd);
-                    if (new_socket_fd >= 0) {
-                        FD_SET(new_socket_fd, &read_fds);
-                        if (new_socket_fd > max_fd) {
-                            max_fd = new_socket_fd;
-                        }
-                        printf("New connection accepted on FD: %d\n", new_socket_fd);
-                    }
-                } else {
-                    // Case 2: Data from existing client (Forwarding logic goes here)
-                    // TODO: Implement read() from client 'i' and write() to Django socket
-                }
+        // 1. Data from Client (SSL) -> Send to Django
+        if (FD_ISSET(client_fd, &read_set)) {
+            int bytes_read = SSL_read(ssl, buffer, sizeof(buffer) - 1);
+            if (bytes_read <= 0) {
+                // Connection closed or error
+                break; 
+            }
+            buffer[bytes_read] = '\0'; // Null-terminate for safe logging/parsing
+
+            // Optional: Parse request to log it (using the fixed parser)
+            HttpRequest *req = parse_http_request(buffer, bytes_read);
+            if (req) {
+               // printf("Proxying Request: %s %s\n", req->method, req->path);
+                free_http_request(req);
+            }
+
+            // Forward RAW data to Django
+            send_raw_to_django(django_fd, buffer, bytes_read);
+        }
+
+        // 2. Data from Django -> Send to Client (SSL)
+        if (FD_ISSET(django_fd, &read_set)) {
+            int bytes_read = read(django_fd, buffer, sizeof(buffer));
+            if (bytes_read <= 0) {
+                // Django closed connection
+                break;
+            }
+            
+            // Forward RAW data to Client via SSL
+            if (SSL_write(ssl, buffer, bytes_read) <= 0) {
+                break; // SSL Write error
             }
         }
     }
-    close(server_fd);
 }
 
 void free_multi_client_info(struct multi_client_info *info) {
