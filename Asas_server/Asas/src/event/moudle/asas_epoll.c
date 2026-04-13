@@ -1,0 +1,95 @@
+#include "asas_epoll_hed.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <erron.h>
+
+struct AsasEpollEngine{
+    int epoll_fd;
+    int max_event;
+    struct epoll_event *internal_events;
+};
+
+AsasEpollEngine * asas_create(int max_events){
+   if(max_events <= 0) return NULL;
+
+   AsasEpollEngine* engine = (AsasEpollEngine*)malloc(sizeof(AsasEpollEngine));
+   if(engine == NULL){
+    perror("[EE] Failed to allocate AsasEpollEngine");
+    return NULL;
+   }
+   
+   engine->epoll_fd = epoll_create1(EPOLL_CLOEXEC);
+   if(engine->epoll_fd == -1){
+    perror("[EE] Failed to create epoll");
+    free(engine);
+    return NULL;
+   }
+   engine->max_event = max_events;
+
+   engine->internal_events = (epoll_event_t*)calloc(max_events , sizeof(epoll_event_t));
+   
+   if(engine->internal_events == NULL){
+    perror("[EE] Failed to allocate internal events");
+    close(engine->epoll_fd);
+    free(engine);
+    return NULL;
+   }
+   
+   return engine;
+}
+void asas_destroy(AsasEpollEngine * engine){
+   if(engine == NULL) return;
+   if(engine->internal_events != NULL) free(engine->internal_events);
+   if(engine->epoll_fd != -1) close(engine->epoll_fd);
+   free(engine);
+}
+
+int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flage , void *user_data ){
+
+    if(engine == NULL || fd < 0) return -1;
+
+    struct epoll_event event ;
+    event.events = flage;
+    event.data.ptr = user_data;
+    
+    int sys_op = -1;
+    switch(op){
+        case ASAS_CTL_ADD: sys_op = EPOLL_CTL_ADD; break;
+        case ASAS_CTL_MOD: sys_op = EPOLL_CTL_MOD; break;
+        case ASAS_CTL_DEL: sys_op = EPOLL_CTL_DEL; break;
+        default: return -1;
+    }
+
+    if(epoll_ctl(engine->epoll_fd , sys_op , fd , &event) == -1){
+        return -1;
+    }
+    return 0;
+    }
+    
+
+int asas_wait(AsasEpollEngine*engine , int timeout_ms , asas_event_t *events ){
+  if(engine == NULL || events == NULL) return -1;
+   
+  int n_reddy = epoll_wait(engine->epoll_fd , engine->internal_events , engine->max_event , timeout_ms);
+  
+  if(n_reddy == -1){
+    if(errno == EINTR) return 0;
+    return -1;
+  }
+
+  for(int i = 0 ; i < n_reddy ; i++){
+    events[i].events = engine->internal_events[i].events;
+    events[i].data.ptr = engine->internal_events[i].data.ptr;
+
+  }
+  return n_reddy;
+}
+
+   
+   
+
+
+
+
+

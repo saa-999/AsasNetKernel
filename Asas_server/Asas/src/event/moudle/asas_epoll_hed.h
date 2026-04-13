@@ -47,17 +47,17 @@ typedef union asas_data {
     int fd; // File descriptor
     uint32_t u32; // 32-bit unsigned integer
     uint64_t u64; // 64-bit unsigned integer
-} asas_data_t;
+} asas_data_t;    
 
 
 
 typedef struct asas_event {
     uint32_t events; // Epoll events
     asas_data_t data; // User data
-} asas_event_t;
+}__attribute__((packed)) asas_event_t;
 
 // struct is Qpaque Struct Pattern for Epoll Engine src/event/moudle/asas_epoll.c
-typedef struct  AsasEpollEngine; 
+typedef struct  AsasEpollEngine AsasEpollEngine; 
 
 /**
  * @brief Create an ASAS Epoll Engine instance
@@ -80,7 +80,7 @@ void asas_destroy(AsasEpollEngine* engine);
  * @param user_data User data pointer to associate with the file descriptor
  * @return 0 on success, -1 on failure
  */
-int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flage , void *user_data );
+    int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flage , void *user_data );
 /**
  * @brief Wait for events on the ASAS Epoll Engine
  * @param engine Pointer to the AsasEpollEngine instance
