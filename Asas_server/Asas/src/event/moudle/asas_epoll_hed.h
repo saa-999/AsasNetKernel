@@ -54,7 +54,7 @@ typedef union asas_data {
 typedef struct asas_event {
     uint32_t events; // Epoll events
     asas_data_t data; // User data
-}__attribute__((packed)) asas_event_t;
+}asas_event_t;  // rm -> __attribute__((packed)) 
 
 // struct is Qpaque Struct Pattern for Epoll Engine src/event/moudle/asas_epoll.c
 typedef struct  AsasEpollEngine AsasEpollEngine; 
