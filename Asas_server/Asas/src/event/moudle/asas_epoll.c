@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include <erron.h>
+#include <errno.h>
 
 struct AsasEpollEngine{
     int epoll_fd;
@@ -27,7 +27,7 @@ AsasEpollEngine * asas_create(int max_events){
    }
    engine->max_event = max_events;
 
-   engine->internal_events = (epoll_event_t*)calloc(max_events , sizeof(epoll_event_t));
+   engine->internal_events = (epoll_event*)calloc(max_events , sizeof(epoll_event)); 
    
    if(engine->internal_events == NULL){
     perror("[EE] Failed to allocate internal events");
