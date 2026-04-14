@@ -2,45 +2,28 @@
 #define ASAS_CONNECTION_H
 
 #include <stdint.h>
-#include "../../../prog.h"
+#include "../../../asas_config.h"
 
 #include <sys/socket.h>
 #include "asas_epoll_hed.h"
 // time 
 #include <time.h>
-enum SessionStatus {
-    SESSION_ACTIVE,
-    SESSION_CLOSED
-
+enum SessionState{
+    SESSION_FREE = 0,
+    SESSION_ACTIVE = 1,
+    SESSION_CLOSED = 2
 };
-struct AsasSession{
-    
-    struct  sockaddr_storage *client_addr; // Client address
-    socklen_t client_addr_len; // Length of client address
-    asas_event_t *event; // Associated event for this session
+typedef struct AsasSessionP{
 
-    enum SessionStatus status; // Session status
-
-    // Login time for session management
+    void* user_date;
+    int fd ;
     time_t login_time;
-    
-    // file path login time 
-    struct AasasObjectXmL *login_time_config; // Configuration for login time management
+    time_t last_active_time;
 
-    int fd;
-
-    void *user_data; // User data for session-specific information
-    
-    
-};
-
-
-
-
-
-
-
-
+    asas_event_t *event;
+    struct sockaddr_storage client_addr;
+    enum SessionState state;
+}
 
 
 #endif // ASAS_CONNECTION_H

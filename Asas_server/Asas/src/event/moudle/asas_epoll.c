@@ -27,7 +27,7 @@ AsasEpollEngine * asas_create(int max_events){
    }
    engine->max_event = max_events;
 
-   engine->internal_events = (epoll_event*)calloc(max_events , sizeof(epoll_event)); 
+   engine->internal_events = (struct  epoll_event*)calloc(max_events , sizeof(struct epoll_event)); 
    
    if(engine->internal_events == NULL){
     perror("[EE] Failed to allocate internal events");
