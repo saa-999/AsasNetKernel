@@ -1,7 +1,9 @@
-#include "net.h"
-#include "communication.h"
+#include "net/asas_socket.h"
+#include "net/asas_connection.h"
+#include "net/asas_epoll.h"
 #include "http.h"
 #include "encryption.h"
+#include "asas_config.h"
 // --- IGNORE ---
 // Debugging utility to print multi_client_info
 int main(void){

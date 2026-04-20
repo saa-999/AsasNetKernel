@@ -2,10 +2,10 @@
 #define ASAS_CONNECTION_H
 
 #include <stdint.h>
-#include "../../../asas_config.h"
+#include "asas_config.h"
 
 #include <sys/socket.h>
-#include "asas_epoll_hed.h"
+#include "asas_epoll.h"
 // time 
 #include <time.h>
 enum SessionState{
@@ -13,17 +13,21 @@ enum SessionState{
     SESSION_ACTIVE = 1,
     SESSION_CLOSED = 2
 };
-typedef struct AsasSessionP{
+typedef struct AsasSession {
 
     void* user_date;
     int fd ;
     time_t login_time;
     time_t last_active_time;
 
-    asas_event_t *event;
+    // i rm this because we can get event from epoll engine by fd and then get session by fd in session manager
+    // asas_event_t *event;
     struct sockaddr_storage client_addr;
     enum SessionState state;
-}
+
+    AsasConfig_t *config; // for get log path 
+
+} AsasSession_t;
 
 
 #endif // ASAS_CONNECTION_H
