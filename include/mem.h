@@ -1,40 +1,88 @@
 #ifndef MEM_H
 #define MEM_H
 
+/**
+ * ASAS Memory Management System (Memory Pool)
+ * Optimized for small/medium allocations with a fallback linked list for large blocks.
+ */
+
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
+
+// Pool Configuration Constants
+#define ASAS_MAX_ALLOC_FROM_POOL 4095      // Max size for standard pool allocation
+#define ASAS_DEFAULT_POOL_SIZE (16 * 1024) // Default pool size (16 KB)
+#define ASAS_POOL_ALIGNMENT 16             // Memory alignment boundary
+
+// Node for large memory allocations that exceed pool limits
+typedef struct AsasPoolLarge {
+    struct AsasPoolLarge *next; 
+    size_t size;
+    uint8_t *data;
+} AsasPoolLarge_t;
 
 
-typedef struct AsasMeme{
- size_t capacity;
- size_t size;
- uint8_t *data;
-}AsasMeme_t;
 
 
+
+
+
+
+// Main memory pool structure
+typedef struct AsasMeme {
+    size_t capacity; 
+    size_t size;                   // Current offset in the pool
+    uint8_t *data;
+    AsasPoolLarge_t *large_blocks; // Linked list for large allocations
+} AsasMeme_t;
+
+
+
+
+
+
+
+/**
+ * @brief Initializes a new memory pool.
+ * @param initial_capacity The starting capacity of the main pool.
+ * @return Pointer to the allocated pool, or NULL on failure.
+ */
 AsasMeme_t* asmem(size_t initial_capacity);
-/**
- * @brief Resets the memory structure but does not free just set mem->size = 0 dont memset data to 0 because we want to keep the data for future use and avoid unnecessary memset calls which can be costly in terms of performance.
- * @param mem Pointer to the AsasMeme_t structure to reset.
- */
-void as_mem_re(AsasMeme_t*mem);
-/**
- * @brief does not free all date struct just do memset to the size variable and set size to 0 so we can reuse the data without reallocating memory and avoid unnecessary free and malloc calls which can be costly in terms of performance.
- * @param mem Pointer to the AsasMeme_t structure to reset.
- */
-void as_mem_rm(AsasMeme_t*mem);
-/**
- * @brief Frees the memory allocated for the AsasMeme_t structure and its data.
- * @param mem Pointer to the AsasMeme_t structure to free.
- */
-void as_mem_free(AsasMeme_t*mem);
-/**
- * @brief Allocates memory for the AsasMeme_t structure and its data.
-    * @param mem Pointer to the AsasMeme_t structure to allocate memory for.
-    * @param size The size of memory to allocate for the data.
-    * @return void* Pointer to the allocated memory, or NULL on failure.
- */
-void* asmem_alloc(AsasMeme_t*mem,size_t size);
 
 
-#endif /* MEM_H */
+/**
+ * @brief Resets the pool offset for fast reuse (does NOT zero out memory).
+ */
+void as_mem_re(AsasMeme_t* mem);
+
+
+
+
+/**
+ * @brief Resets the pool offset and zeroes out the memory block (memset to 0).
+ */
+void as_mem_rm(AsasMeme_t* mem);
+
+
+
+
+
+
+/**
+ * @brief Frees the main pool and all attached large blocks.
+ */
+void as_mem_free(AsasMeme_t* mem);
+
+
+
+
+
+/**
+ * @brief Allocates memory. Uses the pool if possible, otherwise allocates a new large block.
+ * @param size Requested allocation size.
+ * @return Pointer to the allocated memory, or NULL on failure.
+ */
+void* asmem_alloc(AsasMeme_t* mem, size_t size);
+
+#endif // MEM_H
