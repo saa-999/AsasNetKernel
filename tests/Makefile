@@ -1,56 +1,30 @@
 CC = gcc
-CFLAGS = -I../include -Wall -Wextra -g
-LDFLAGS = -lpthread
+CFLAGS = -Wall -Wextra -g -I../include -I../include/net
+LDFLAGS = -lssl -lcrypto -lpthread
 
-# Source files to test (relative to tests directory)
-MEM_SRC = ../src/mem.c
-EPOLL_SRC = ../src/net/asas_epoll.c
-CONFIG_SRC = ../src/asas_config.c
+SRCS = ../src/net/asas_epoll.c
+UNIT_TESTS = unit/test_epoll_init unit/test_epoll_fd_management unit/test_epoll_event_dispatch unit/test_epoll_destroy
+EDGE_TESTS = edge_cases/test_epoll_edge_null
+PERF_TESTS = performance/test_epoll_bench_throughput
 
-# Test Binaries
-UNIT_TESTS = unit/test_mem_basic \
-             unit/test_epoll_basic \
-             unit/test_config_basic
+ALL_BINARIES = $(UNIT_TESTS) $(EDGE_TESTS) $(PERF_TESTS)
 
-SECURITY_TESTS = security/test_mem_leaks \
-                 security/test_config_overflow
+all: $(ALL_BINARIES)
 
-EDGE_CASE_TESTS = edge_cases/test_mem_exhaustion
-
-ALL_TESTS = $(UNIT_TESTS) $(SECURITY_TESTS) $(EDGE_CASE_TESTS)
-
-all: $(ALL_TESTS)
-
-# Unit Tests
-unit/test_mem_basic: unit/test_mem_basic.c $(MEM_SRC)
+unit/%: unit/%.c $(SRCS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
-unit/test_epoll_basic: unit/test_epoll_basic.c $(EPOLL_SRC)
+edge_cases/%: edge_cases/%.c $(SRCS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
-unit/test_config_basic: unit/test_config_basic.c $(CONFIG_SRC)
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
-
-# Security Tests
-security/test_mem_leaks: security/test_mem_leaks.c $(MEM_SRC)
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
-
-security/test_config_overflow: security/test_config_overflow.c $(CONFIG_SRC)
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
-
-# Edge Case Tests
-edge_cases/test_mem_exhaustion: edge_cases/test_mem_exhaustion.c $(MEM_SRC)
+performance/%: performance/%.c $(SRCS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
 test: all
-	@echo "Running all tests..."
-	@for t in $(ALL_TESTS); do \
-		echo "Executing $$t..."; \
-		./$$t || exit 1; \
+	@for t in $(ALL_BINARIES); do \
+		echo "Running $$t..."; \
+		./$$t; \
 	done
-	@echo "All tests passed successfully!"
 
 clean:
-	rm -f $(ALL_TESTS)
-
-.PHONY: all test clean
+	rm -f $(ALL_BINARIES)

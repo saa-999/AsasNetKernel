@@ -10,8 +10,10 @@ struct AsasEpollEngine{
     struct epoll_event *internal_events;
 };
 
+#define ASAS_EPOLL_MAX_LIMIT 65536
+
 AsasEpollEngine * asas_create(int max_events){
-   if(max_events <= 0) return NULL;
+   if(max_events <= 0 || max_events > ASAS_EPOLL_MAX_LIMIT) return NULL;
 
    AsasEpollEngine* engine = (AsasEpollEngine*)malloc(sizeof(AsasEpollEngine));
    if(engine == NULL){
@@ -45,12 +47,12 @@ void asas_destroy(AsasEpollEngine * engine){
    free(engine);
 }
 
-int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flage , void *user_data ){
+int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flags , void *user_data ){
 
     if(engine == NULL || fd < 0) return -1;
 
     struct epoll_event event ;
-    event.events = flage;
+    event.events = flags;
     event.data.ptr = user_data;
     
     int sys_op = -1;
@@ -71,19 +73,19 @@ int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flage , voi
 int asas_wait(AsasEpollEngine*engine , int timeout_ms , asas_event_t *events ){
   if(engine == NULL || events == NULL) return -1;
    
-  int n_reddy = epoll_wait(engine->epoll_fd , engine->internal_events , engine->max_event , timeout_ms);
+  int n_ready = epoll_wait(engine->epoll_fd , engine->internal_events , engine->max_event , timeout_ms);
   
-  if(n_reddy == -1){
+  if(n_ready == -1){
     if(errno == EINTR) return 0;
     return -1;
   }
 
-  for(int i = 0 ; i < n_reddy ; i++){
+  for(int i = 0 ; i < n_ready ; i++){
     events[i].events = engine->internal_events[i].events;
-    events[i].data.ptr = engine->internal_events[i].data.ptr;
+    events[i].data = *(asas_data_t*)&engine->internal_events[i].data;
 
   }
-  return n_reddy;
+  return n_ready;
 }
 
    

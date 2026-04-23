@@ -76,11 +76,11 @@ void asas_destroy(AsasEpollEngine* engine);
  * @param engine Pointer to the AsasEpollEngine instance
  * @param op Operation to perform (ASAS_CTL_ADD, ASAS_CTL_DEL, ASAS_CTL_MOD)
  * @param fd File descriptor to control
- * @param flage Event flags (combination of ASAS_PLLIN, ASAS_POLLOUT, etc.)
+ * @param flags Event flags (combination of ASAS_PLLIN, ASAS_POLLOUT, etc.)
  * @param user_data User data pointer to associate with the file descriptor
  * @return 0 on success, -1 on failure
  */
-    int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flage , void *user_data );
+    int asas_control(AsasEpollEngine* engine , int op , int fd ,uint32_t flags , void *user_data );
 /**
  * @brief Wait for events on the ASAS Epoll Engine
  * @param engine Pointer to the AsasEpollEngine instance
