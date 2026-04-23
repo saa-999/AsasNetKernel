@@ -4,13 +4,17 @@ AsasMeme_t* asmem(size_t initial_capacity) {
     AsasMeme_t *mem = (AsasMeme_t *)malloc(sizeof(AsasMeme_t));
     if (!mem) return NULL;
 
-    mem->data = (uint8_t *)malloc(sizeof(uint8_t) * initial_capacity);
+    // mem->data = (uint8_t *)malloc(sizeof(uint8_t) * initial_capacity);
+    mem->capacity = ASAS_ALIGN_MEMORY(initial_capacity);
+    // Allocate aligned memory for the pool data
+    mem->data = (uint8_t *)aligned_alloc(ASAS_POOL_ALIGNMENT, mem->capacity); 
+    
     if (!mem->data) {
         free(mem);
         return NULL;
     }
 
-    mem->capacity = initial_capacity;
+   // mem->capacity = initial_capacity;
     mem->size = 0;
     mem->large_blocks = NULL;
 
@@ -23,10 +27,24 @@ void* asmem_alloc(AsasMeme_t *mem, size_t size) {
 
     // Check if the requested size exceeds the maximum allocation size or if it would exceed the pool's capacity
     if (size > ASAS_MAX_ALLOC_FROM_POOL || mem->size + size > mem->capacity) {
-        AsasPoolLarge_t *large = (AsasPoolLarge_t *)malloc(sizeof(AsasPoolLarge_t));
-        if (!large) return NULL;
+        /* i rmove casting AsasPoolLarge_t *large = (AsasPoolLarge_t *)malloc(sizeof(AsasPoolLarge_t)); 
+              because malloc already returns a pointer of the correct type, so the cast is unnecessary in C.
 
-        large->data = (uint8_t *)malloc(size);
+        */
+        AsasPoolLarge_t *large = malloc(sizeof(AsasPoolLarge_t)); 
+        if (!large) return NULL;
+        
+       
+ 
+        //large->data = (uint8_t *)malloc(ASAS_ALIGN_MEMORY(size)); i rm this because we will allocate aligned memory directly for the data field
+     
+
+        // Allocate aligned memory for the large block data
+        large->data = (uint8_t *)aligned_alloc(ASAS_POOL_ALIGNMENT, ASAS_ALIGN_MEMORY(size)); 
+        
+
+
+       
         if (!large->data) {
             free(large);
             return NULL;
@@ -46,7 +64,8 @@ void* asmem_alloc(AsasMeme_t *mem, size_t size) {
     void *allocated_mem = &mem->data[mem->size];
     
     mem->size += size;
-    mem->size = (mem->size + ASAS_POOL_ALIGNMENT - 1) & ~(ASAS_POOL_ALIGNMENT - 1);
+    // Ensure the size is aligned to the specified boundary
+    mem->size = (mem->size + ASAS_POOL_ALIGNMENT - 1) & ~(ASAS_POOL_ALIGNMENT - 1); 
 
 
     
@@ -63,24 +82,5 @@ void as_mem_rm(AsasMeme_t *mem) {
     if (mem && mem->data) {
         memset(mem->data, 0, mem->capacity);
         mem->size = 0;
-    }
-}
-
-void as_mem_free(AsasMeme_t *mem) {
-    if (mem) {
-        AsasPoolLarge_t *curr_large = mem->large_blocks;
-        while (curr_large) {
-            AsasPoolLarge_t *next_large = curr_large->next;
-            if (curr_large->data) {
-                free(curr_large->data);
-            }
-            free(curr_large);
-            curr_large = next_large;
-        }
-
-        if (mem->data) {
-            free(mem->data);
-        }
-        free(mem);
     }
 }

@@ -14,13 +14,16 @@
 #define ASAS_MAX_ALLOC_FROM_POOL 4095      // Max size for standard pool allocation
 #define ASAS_DEFAULT_POOL_SIZE (16 * 1024) // Default pool size (16 KB)
 #define ASAS_POOL_ALIGNMENT 16             // Memory alignment boundary
+#define ASAS_ALIGN_MEMORY(size) (((size) + ASAS_POOL_ALIGNMENT - 1) & ~(ASAS_POOL_ALIGNMENT - 1))
+
+
 
 // Node for large memory allocations that exceed pool limits
 typedef struct AsasPoolLarge {
     struct AsasPoolLarge *next; 
     size_t size;
     uint8_t *data;
-} AsasPoolLarge_t;
+} __attribute__((aligned(ASAS_POOL_ALIGNMENT))) AsasPoolLarge_t; // Structure for large memory blocks with proper alignment
 
 
 
@@ -35,7 +38,8 @@ typedef struct AsasMeme {
     size_t size;                   // Current offset in the pool
     uint8_t *data;
     AsasPoolLarge_t *large_blocks; // Linked list for large allocations
-} AsasMeme_t;
+
+} __attribute__((aligned(ASAS_POOL_ALIGNMENT))) AsasMeme_t; // Memory pool structure with proper alignment
 
 
 
