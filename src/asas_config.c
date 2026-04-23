@@ -35,6 +35,17 @@ int asas_config_load(AsasConfig_t *config, const char *path) {
         char *key = line;
         char *value = delimiter + 1;
 
+        if (*value == '\0') {
+            fprintf(stderr, "Error: Missing value for key: %s\n", key);
+            continue;
+        }
+        char *p = value;
+        while (*p == ' ' || *p == '\t') p++;
+        if (*p == '\0') {
+            fprintf(stderr, "Warning: Whitespace-only value for key: %s\n", key);
+            continue;
+        }
+
         if(strcmp(key,"server_version") == 0){
             strncpy(config->version, value, ASAS_MAX_VERSION - 1);
         }else if (strcmp(key,"log_path") == 0)

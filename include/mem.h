@@ -10,6 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
+
 // Pool Configuration Constants
 #define ASAS_MAX_ALLOC_FROM_POOL 4095      // Max size for standard pool allocation
 #define ASAS_DEFAULT_POOL_SIZE (16 * 1024) // Default pool size (16 KB)
@@ -17,6 +18,15 @@
 #define ASAS_ALIGN_MEMORY(size) (((size) + ASAS_POOL_ALIGNMENT - 1) & ~(ASAS_POOL_ALIGNMENT - 1))
 
 
+
+//    ASAS memory flags
+
+#define ASAS_MEMORY_FREE 0x001 
+#define ASAS_MEMORY_FREE_LARGE 0x002
+#define ASAS_MEMORY_RESET 0x004
+#define ASAS_MEMORY_RESET_LARGE 0x008
+#define ASAS_MEMORY_ZERO 0x010
+#define ASAS_MEMORY_ZERO_LARGE 0x020
 
 // Node for large memory allocations that exceed pool limits
 typedef struct AsasPoolLarge {
@@ -55,30 +65,6 @@ typedef struct AsasMeme {
 AsasMeme_t* asmem(size_t initial_capacity);
 
 
-/**
- * @brief Resets the pool offset for fast reuse (does NOT zero out memory).
- */
-void as_mem_re(AsasMeme_t* mem);
-
-
-
-
-/**
- * @brief Resets the pool offset and zeroes out the memory block (memset to 0).
- */
-void as_mem_rm(AsasMeme_t* mem);
-
-
-
-
-
-
-/**
- * @brief Frees the main pool and all attached large blocks.
- */
-void as_mem_free(AsasMeme_t* mem);
-
-
 
 
 
@@ -89,4 +75,18 @@ void as_mem_free(AsasMeme_t* mem);
  */
 void* asmem_alloc(AsasMeme_t* mem, size_t size);
 
-#endif // MEM_H
+
+
+
+/**
+ * @brief Modifies the memory state using bitmask flags (refer to include/mem.h).
+ * * @param flags A bitmask representing the desired memory operations ( erase, reset, or zero).
+ * * @param mem The structure on which the operation will be performed
+ * * @details This function performs targeted memory manipulation based on the provided flags. 
+ * It allows for efficient data editing, clearing, or zeroing depending on the 
+ * active bits in the mask.
+ */
+void asas_mem_control(int flags , AsasMeme_t *mem);
+
+#endif /*END*/
+    

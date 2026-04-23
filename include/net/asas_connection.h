@@ -1,6 +1,11 @@
 #ifndef ASAS_CONNECTION_H
 #define ASAS_CONNECTION_H
 
+/**
+ * =================================
+ *  [!] The file is not ready [!]
+ * =================================
+ */
 #include <stdint.h>
 #include "asas_config.h"
 
