@@ -1,33 +1,18 @@
-CC = gcc
-CFLAGS = -Wall -Wextra -g -Iinclude -Iinclude/net
-LDFLAGS = -lssl -lcrypto -lpthread
-TARGET = bin/asas_server
+# Convenience targets — delegates to CMake
+.PHONY: all build debug clean test
 
-# Source files
-SRCS = src/main.c \
-       src/asas_config.c \
-       src/encryption.c \
-       src/http.c \
-       src/net/asas_epoll.c \
-       src/net/asas_connection.c
+all: build
 
-# Object files
-OBJS = $(SRCS:.c=.o)
+build:
+	cmake -B build -DCMAKE_BUILD_TYPE=Release
+	cmake --build build
 
-all: $(TARGET)
+debug:
+	cmake -B build -DCMAKE_BUILD_TYPE=Debug
+	cmake --build build
 
-$(TARGET): $(OBJS)
-	@mkdir -p bin
-	$(CC) $(OBJS) -o $(TARGET) $(LDFLAGS)
-
-%.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+test:
+	$(MAKE) -C tests test
 
 clean:
-	rm -f $(OBJS) $(TARGET)
-	rm -rf bin
-
-run: $(TARGET)
-	./$(TARGET)
-
-.PHONY: all clean run
+	rm -rf build/
