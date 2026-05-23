@@ -44,7 +44,7 @@ void* asmem_alloc(AsasMeme_t *mem, size_t size) {
         large->data = (uint8_t *)aligned_alloc(ASAS_POOL_ALIGNMENT, ASAS_ALIGN_MEMORY(size)); 
         
 
-
+     
        
         if (!large->data) {
             free(large);
