@@ -1,9 +1,19 @@
-#include "net/asas_epoll.h"
+/*
+ *  
+ *  file that handles asynchronous operations
+ *
+ *
+ *
+ * 
+ */
+
+
+
+#include "../../../include/event.model/asas_epoll.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <errno.h>
-
 struct AsasEpollEngine{
     int epoll_fd;
     int max_event;
@@ -14,16 +24,19 @@ struct AsasEpollEngine{
 
 AsasEpollEngine * asas_create(int max_events){
    if(max_events <= 0 || max_events > ASAS_EPOLL_MAX_LIMIT) return NULL;
-
-   AsasEpollEngine* engine = (AsasEpollEngine*)malloc(sizeof(AsasEpollEngine));
+   AsasMeme_t pool = asmem(sizeof(AsasEpollEngine));
+   if(pool == NULL) perror("[EE] Asas Memore pool Failed "); return NULL;
+   AsasEpollEngine * engine = (AsasEpollEngine*)asmem_alloc(pool , sizeof(AsasEpollEngine));
    if(engine == NULL){
-    perror("[EE] Failed to allocate AsasEpollEngine");
-    return NULL;
-   }
+   perror("[EE] Asas Memore alloc Failed");
+   return NULL
    
+   }
+  
    engine->epoll_fd = epoll_create1(EPOLL_CLOEXEC);
    if(engine->epoll_fd == -1){
     perror("[EE] Failed to create epoll");
+    asas_mem_control(ASAS_MEMORY_FREE_LARGE |  ASAS_MEMORY_FREE | ASAS_MEMORY_RESET , pool);
     free(engine);
     return NULL;
    }
@@ -34,16 +47,18 @@ AsasEpollEngine * asas_create(int max_events){
    if(engine->internal_events == NULL){
     perror("[EE] Failed to allocate internal events");
     close(engine->epoll_fd);
+    asas_mem_control(ASAS_MEMORY_FREE_LARGE |  ASAS_MEMORY_FREE | ASAS_MEMORY_RESET , pool);
     free(engine);
     return NULL;
    }
    
    return engine;
 }
-void asas_destroy(AsasEpollEngine * engine){
+void asas_destroy(AsasEpollEngine * engine, AsasMeme_t pool){
    if(engine == NULL) return;
    if(engine->internal_events != NULL) free(engine->internal_events);
    if(engine->epoll_fd != -1) close(engine->epoll_fd);
+   asas_mem_control(ASAS_MEMORY_FREE_LARGE |  ASAS_MEMORY_FREE | ASAS_MEMORY_RESET , pool);
    free(engine);
 }
 
@@ -87,11 +102,3 @@ int asas_wait(AsasEpollEngine*engine , int timeout_ms , asas_event_t *events ){
   }
   return n_ready;
 }
-
-   
-   
-
-
-
-
-

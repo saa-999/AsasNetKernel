@@ -5,6 +5,7 @@
 
 #include <sys/epoll.h>
 #include <stdint.h>
+#include "../../mem.h"
 
 // Event READY AND INPUT FLAGS ASAS_EPOLL
 
@@ -70,7 +71,7 @@ AsasEpollEngine* asas_create(int max_events);
  * @brief Destroy an ASAS Epoll Engine instance and free its resources
  * @param engine Pointer to the AsasEpollEngine instance to destroy
  */
-void asas_destroy(AsasEpollEngine* engine);
+void asas_destroy(AsasEpollEngine* engine, AsasMeme_t pool);
 /**
  * @brief Control the ASAS Epoll Engine by adding, modifying, or deleting file descriptors
  * @param engine Pointer to the AsasEpollEngine instance
