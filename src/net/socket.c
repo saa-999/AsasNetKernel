@@ -72,39 +72,3 @@ socket_t socket_init() {
 
     return sock;
 }
-
-socket_t socket_accept(socket_t server_info) {
-    AsasMeme_t *pool = asmem(ASAS_MAX_ALLOC_FROM_POOL);
-    if (!pool) {
-        perror("asmem");
-        server_info.listen_fd = -1;
-        return server_info;
-    }
-
-    server_info.addrs = (struct sockaddr_storage *)asmem_alloc(pool, sizeof(struct sockaddr_storage));
-    if (!server_info.addrs) {
-        perror("asmem_alloc");
-        server_info.listen_fd = -1;
-        return server_info;
-    }
-    
-    server_info.addr_len = sizeof(struct sockaddr_storage);
-
-    if (listen(server_info.socket_fd, BACKLOG) == -1) {
-        perror("listen");
-        server_info.listen_fd = -1;
-        return server_info;
-    }
-
-    server_info.listen_fd = accept(server_info.socket_fd, 
-                                   (struct sockaddr *)server_info.addrs, 
-                                   &server_info.addr_len);
-    
-    if (server_info.listen_fd < 0) {
-        perror("accept");
-        server_info.listen_fd = -1;
-    }
-
-    return server_info;
-}
-

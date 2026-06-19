@@ -1,11 +1,10 @@
-#ifndef ASAS_EPOLL_H   
+#ifndef ASAS_EPOLL_H
 #define ASAS_EPOLL_H
 
 
 
 #include <sys/epoll.h>
 #include <stdint.h>
-#include "../../mem.h"
 
 // Event READY AND INPUT FLAGS ASAS_EPOLL
 
@@ -17,7 +16,7 @@
 // Event output and wirte flags
 #define ASAS_POLLOUT 0x004 // ready for output (write)
 #define ASAS_POLLWRNORM 0x100 // normal data can be written
-#define ASAS_POLLWRBAND 0x200 // priority data can be written ( 
+#define ASAS_POLLWRBAND 0x200 // priority data can be written (
 
 // Event error and hangup flags
 #define ASAS_POLLERR 0x008 // error condition
@@ -48,17 +47,17 @@ typedef union asas_data {
     int fd; // File descriptor
     uint32_t u32; // 32-bit unsigned integer
     uint64_t u64; // 64-bit unsigned integer
-} asas_data_t;    
+} asas_data_t;
 
 
 
 typedef struct asas_event {
     uint32_t events; // Epoll events
     asas_data_t data; // User data
-}asas_event_t;  // rm -> __attribute__((packed)) 
+}asas_event_t;  // rm -> __attribute__((packed))
 
 // struct is Qpaque Struct Pattern for Epoll Engine src/event/moudle/asas_epoll.c
-typedef struct  AsasEpollEngine AsasEpollEngine; 
+typedef struct  AsasEpollEngine AsasEpollEngine;
 
 /**
  * @brief Create an ASAS Epoll Engine instance
@@ -71,7 +70,7 @@ AsasEpollEngine* asas_create(int max_events);
  * @brief Destroy an ASAS Epoll Engine instance and free its resources
  * @param engine Pointer to the AsasEpollEngine instance to destroy
  */
-void asas_destroy(AsasEpollEngine* engine, AsasMeme_t pool);
+void asas_destroy(AsasEpollEngine* engine);
 /**
  * @brief Control the ASAS Epoll Engine by adding, modifying, or deleting file descriptors
  * @param engine Pointer to the AsasEpollEngine instance

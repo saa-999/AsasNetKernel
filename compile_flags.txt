@@ -1,0 +1,2 @@
+-I./NetCore
+-I./include

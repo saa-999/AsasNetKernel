@@ -1,22 +1,24 @@
+#include <stdint.h>
 #include <stddef.h>
-/*
- *  @Memory pool for communication management
- *
- * */
-struct MemoryConnL {
-    void *data;
-    size_t max_size;
-    size_t current_size;
-};
 
-struct MemoryConn {
-    void *data;
-    size_t max_size;
-    size_t current_size;
-    struct MemoryConnL *next;
-};
+#define ASAS_CONN_DEFAULT 4096
+#define CACHE_LINE 64
 
-typedef struct AsasMemoryPool {
-    struct MemoryConnL MemoryL;
-    struct MemoryConn Memory;
-} AsasMemoryPool_t;
+typedef struct __attribute__((aligned(CACHE_LINE))) conn_node{
+ union{
+
+	 int fd ;
+	 uint32_t statit;
+	 uint32_t epoll_events;
+ }active;	 
+
+ struct conn_node *next;
+}conn_node_t;
+
+typedef struct {
+
+conn_node_t *pool_array;
+conn_node_t *free_head;
+size_t available_count;
+
+}connPool_t;
