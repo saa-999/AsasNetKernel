@@ -11,5 +11,4 @@
        if(sizePage == -1) return(size_t)4096;
        return (size_t)sizePage;
        #endif
-       return (size_t)4096;
 }
