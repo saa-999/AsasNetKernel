@@ -1,0 +1,26 @@
+#ifndef SYS_ALLOC_H
+#define SYS_ALLOC_H
+
+#include <stddef.h>
+
+#if defined(_WIN32) || defined(_WIN64)
+    #include <windows.h>
+    #define ASAS_WIN_ALLOC_FLAGS  (MEM_COMMIT | MEM_RESERVE)
+    #define ASAS_WIN_PROT_FLAGS PAGE_READWRITE 
+#else
+    #include <unistd.h>
+    #include <sys/mman.h>
+#endif
+
+#if defined(ASAS_LEGACY_X86_64) && defined(__x86_64__)
+    #define ASAS_MMAP_FLAGS (MAP_PRIVATE | MAP_ANONYMOUS | MAP_32BIT)
+    #define ASAS_MMAP_PORT_FLAGS (PROT_READ | PROT_WRITE)
+#else
+    #define ASAS_MMAP_FLAGS (MAP_PRIVATE | MAP_ANONYMOUS)
+    #define ASAS_MMAP_PORT_FLAGS (PROT_READ | PROT_WRITE)
+#endif
+
+size_t get_os_page_size();
+void* asasPoolInit(size_t node_size, size_t capacity);
+
+#endif
