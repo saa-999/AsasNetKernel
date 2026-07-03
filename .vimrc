@@ -14,6 +14,8 @@ Plug 'majutsushi/tagbar'
 Plug 'jiangmiao/auto-pairs'
 Plug 'tpope/vim-surround'
 call plug#end()
+
+
 set nocompatible
 syntax enable
 filetype plugin indent on
@@ -53,12 +55,20 @@ set wildmenu
 set wildmode=longest:full,full
 set termguicolors
 set background=dark
-hi Normal guibg=#050505 guifg=#00ff00 ctermbg=232 ctermfg=47
-hi CursorLine guibg=#111111 ctermbg=234 cterm=NONE
-hi LineNr guifg=#444444 guibg=#050505 ctermfg=236
-hi CursorLineNr guifg=#00ff00 guibg=#111111 gui=bold ctermfg=47 cterm=bold
-hi ColorColumn guibg=#1a1a1a ctermbg=234
-hi MatchParen guifg=#ff0055 guibg=NONE gui=bold ctermfg=197 cterm=bold
+
+
+hi Normal guibg=#1e1e2e guifg=#cdd6f4 ctermbg=234 ctermfg=252
+hi CursorLine guibg=#313244 ctermbg=235 cterm=NONE
+hi LineNr guifg=#6c7086 guibg=#1e1e2e ctermfg=242
+hi CursorLineNr guifg=#f38ba8 guibg=#313244 gui=bold ctermfg=204 cterm=bold
+hi ColorColumn guibg=#313244 ctermbg=235
+hi MatchParen guifg=#f9e2af guibg=#45475a gui=bold ctermfg=220 cterm=bold
+
+
+hi Identifier guifg=#89b4fa gui=NONE ctermfg=111
+hi String guifg=#a6e3a1 ctermfg=150
+hi Comment guifg=#6c7086 gui=italic ctermfg=242
+
 augroup C_Advanced_Syntax
     autocmd!
     autocmd FileType c,cpp syntax match cCustomTypes "\<\h\w*_t\>"
@@ -69,13 +79,16 @@ augroup C_Advanced_Syntax
     autocmd FileType c,cpp syntax match cUserFunc "\<\h\w*\>\(\s*(\)\@="
     autocmd FileType c,cpp syntax match cPointer "\*"
 augroup END
-hi cCustomTypes guifg=#bd93f9 gui=bold
-hi cCoreTypes guifg=#ff79c6 gui=bold
-hi cMemory guifg=#f1fa8c gui=bold
-hi cSockets guifg=#ff5555 gui=bold
-hi cSyscalls guifg=#ffb86c gui=bold
-hi cUserFunc guifg=#8be9fd gui=bold
-hi cPointer guifg=#ff00ff gui=bold
+
+hi cCustomTypes guifg=#cba6f7 gui=bold
+hi cCoreTypes guifg=#f38ba8 gui=bold
+hi cMemory guifg=#f9e2af gui=bold
+hi cSockets guifg=#eba0ac gui=bold
+hi cSyscalls guifg=#fab387 gui=bold
+hi cUserFunc guifg=#89dceb gui=bold
+hi cPointer guifg=#f5c2e7 gui=bold
+
+
 let mapleader = " "
 nnoremap <leader>h :nohlsearch<CR>
 nnoremap <C-h> <C-w>h
@@ -94,13 +107,18 @@ nnoremap <F7> :!make clean<CR>
 nnoremap <F9> :w<CR>:!make run<CR>
 set exrc
 set secure
+
+let g:coc_global_extensions = ['coc-clangd', 'coc-snippets', 'coc-json']
+
 inoremap <silent><expr> <TAB> coc#pum#visible() ? coc#pum#next(1) : CheckBackspace() ? "\<Tab>" : coc#refresh()
 inoremap <expr><S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
 inoremap <silent><expr> <CR> coc#pum#visible() ? coc#pum#confirm() : "\<CR>"
+
 function! CheckBackspace() abort
   let col = col('.') - 1
   return !col || getline('.')[col - 1]  =~# '\s'
 endfunction
+
 nmap <silent> gd <Plug>(coc-definition)
 nmap <silent> gy <Plug>(coc-type-definition)
 nmap <silent> gi <Plug>(coc-implementation)
