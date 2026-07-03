@@ -1,5 +1,6 @@
 #include "Memory/Model/Fast/conn_pool.h"
 #include "Memory/Model/Fast/Core/sys_alloc.h"
+#include <stdint.h>
 #include <stdlib.h>
 
 static size_t get_optimal_capacity(size_t node_size, size_t capacity) {
@@ -35,7 +36,39 @@ connPool_t* init_conn_pool(size_t capacity) {
 
     return pool;
 }
+conn_node_t* rent_conn_node(connPool_t *pool){
+    if(pool->capacity == 0 || pool->available_count == 0 || pool->pool_array == NULL){
 
+        return NULL;
+    }
+
+    conn_node_t* rent_node = pool->free_head;
+    pool->free_head = rent_node->next;
+    pool->available_count--;
+    rent_node->next = NULL;
+    return rent_node;
+}
+void return_conn_node(connPool_t *pool, conn_node_t *node){
+    if(pool == NULL || node == NULL || pool->pool_array == NULL) return;
+    node->next = pool->free_head;
+    pool->free_head = node;
+    pool->available_count++;
+    node->data_link = NULL;
+    node->events =0;
+    node->fd = 0;
+    node->status =0;
+}
+void free_conn_pool(connPool_t *pool){
+    if(pool == NULL)return;
+    if(pool->pool_array != NULL){
+        size_t node_size = sizeof(conn_node_t);
+        size_t total_size = ASAS_TOTAL_SIZE(node_size
+                ,pool->capacity);
+
+        asasPoolFree((conn_node_t*)pool->pool_array , total_size);
+    }
+    free(pool);
+}
 dataPool_t* init_data_pool(size_t capacity) {
     if (capacity == 0) return NULL;
 
@@ -61,3 +94,30 @@ dataPool_t* init_data_pool(size_t capacity) {
 
     return pool;
 }
+data_node_t* rent_data_node(dataPool_t *pool){
+    if(pool == NULL || pool->available_count == 0 || pool->pool_array == NULL ) return NULL;
+
+     data_node_t* rent_node = pool->free_head;
+     pool->free_head = rent_node->next;
+     pool->available_count--;
+
+     rent_node->next = NULL;
+     return rent_node;
+}
+void return_data_node(dataPool_t *pool, data_node_t *node){
+   if(pool == NULL || node == NULL || pool->pool_array == NULL) return;
+    node->next = pool->free_head;
+    pool->free_head = node;
+    pool->available_count++;
+    node->data = NULL;
+}
+void free_data_pool(dataPool_t *pool){
+    if(pool == NULL)return ;
+
+    if(pool->pool_array != NULL){
+        size_t node_size = sizeof(data_node_t);
+        size_t total_size = ASAS_TOTAL_SIZE(node_size,pool->capacity);
+        asasPoolFree((data_node_t*)pool->pool_array,total_size);
+    }
+    free(pool);
+    }
