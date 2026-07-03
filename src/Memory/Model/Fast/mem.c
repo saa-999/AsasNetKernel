@@ -1,4 +1,4 @@
-#include "Memory/mem.h"
+#include "Memory/Model/Fast/mem.h"
 
 AsasMeme_t* asmem(size_t initial_capacity) {
     AsasMeme_t *mem = (AsasMeme_t *)malloc(sizeof(AsasMeme_t));
