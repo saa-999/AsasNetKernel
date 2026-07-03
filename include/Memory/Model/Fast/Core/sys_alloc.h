@@ -1,12 +1,13 @@
 #ifndef SYS_ALLOC_H
 #define SYS_ALLOC_H
 
+
 #include <stddef.h>
 
 #if defined(_WIN32) || defined(_WIN64)
     #include <windows.h>
     #define ASAS_WIN_ALLOC_FLAGS  (MEM_COMMIT | MEM_RESERVE)
-    #define ASAS_WIN_PROT_FLAGS PAGE_READWRITE 
+    #define ASAS_WIN_PROT_FLAGS PAGE_READWRITE
 #else
     #include <unistd.h>
     #include <sys/mman.h>
@@ -20,7 +21,9 @@
     #define ASAS_MMAP_PORT_FLAGS (PROT_READ | PROT_WRITE)
 #endif
 
+#define ASAS_TOTAL_SIZE(node_size, capacity) ((node_size) * (capacity))
+
 size_t get_os_page_size();
 void* asasPoolInit(size_t node_size, size_t capacity);
-
+void asasPoolFree(void*ptr,size_t size);
 #endif
