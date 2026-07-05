@@ -1,133 +1,70 @@
 #include "Memory/Model/Fast/net_buf.h"
-#include "string.h"
-AsasMeme_t* asmem(size_t initial_capacity) {
-    AsasMeme_t *mem = (AsasMeme_t *)malloc(sizeof(AsasMeme_t));
-    if (!mem) return NULL;
+#include "Memory/Model/Fast/Core/sys_alloc.h"
 
-    // mem->data = (uint8_t *)malloc(sizeof(uint8_t) * initial_capacity);
-    mem->capacity = ASAS_ALIGN_MEMORY(initial_capacity);
-    // Allocate aligned memory for the pool data
-    mem->data = (uint8_t *)aligned_alloc(ASAS_POOL_ALIGNMENT, mem->capacity);
+#include <string.h>
+#include <stdint.h>
+#include <stdlib.h>
 
-    if (!mem->data) {
-        free(mem);
-        return NULL;
-    }
 
-   // mem->capacity = initial_capacity;
-    mem->size = 0;
-    mem->large_blocks = NULL;
+asas_arena_t* asas_arena_create(size_t initial_capacity){
+    if(initial_capacity == 0) return NULL;
+    size_t total_size = sizeof(asas_arena_t) + initial_capacity;
+    asas_arena_t* arena = (asas_arena_t*)asasPoolInit(1, total_size);
+    if(arena == NULL)return NULL;
+    arena->capacity = initial_capacity;
+    arena->offset = 0;
+    arena->large_list =NULL;
+    arena->block_start = (uint8_t*)(1 + arena);
+    return arena;
+}
+void* asas_arena_alloc(asas_arena_t *arena, size_t size){
+     size_t aligned_size = ASAS_ALIGN_MEMORY(size);
 
-    return mem;
+     if(arena->offset +aligned_size > arena->capacity){
+         size_t total_large_size = sizeof(asas_large_node_t) + aligned_size;
+      asas_large_node_t* large_node = (asas_large_node_t*)asasPoolInit(1 , total_large_size);
+
+      if(large_node == NULL)return NULL;
+      large_node->alloc_size = aligned_size;
+      large_node->payload = (uint8_t*)(1 + large_node);
+      large_node->next = arena->large_list;
+      arena->large_list = large_node;
+
+      return (void*)large_node->payload;
+     }
+
+     uint8_t *allocated_memory = arena->block_start + arena->offset;
+     arena->offset += aligned_size;
+
+     return (void*)allocated_memory;
+
 }
 
-void* asmem_alloc(AsasMeme_t *mem, size_t size) {
-    if (!mem) return NULL;
+void asas_arena_control(uint32_t flags, asas_arena_t *arena) {
+    if (arena == NULL) return;
 
-
-    // Check if the requested size exceeds the maximum allocation size or if it would exceed the pool's capacity
-    if (size > ASAS_MAX_ALLOC_FROM_POOL || mem->size + size > mem->capacity) {
-        /*
-             i rmove casting AsasPoolLarge_t *large = (AsasPoolLarge_t *)malloc(sizeof(AsasPoolLarge_t));
-              because malloc already returns a pointer of the correct type, so the cast is unnecessary in C.
-
-        */
-        AsasPoolLarge_t *large = malloc(sizeof(AsasPoolLarge_t));
-        if (!large) return NULL;
-
-
-
-        //large->data = (uint8_t *)malloc(ASAS_ALIGN_MEMORY(size)); i rm this because we will allocate aligned memory directly for the data field
-
-
-        // Allocate aligned memory for the large block data
-        large->data = (uint8_t *)aligned_alloc(ASAS_POOL_ALIGNMENT, ASAS_ALIGN_MEMORY(size));
-
-
-
-
-        if (!large->data) {
-            free(large);
-            return NULL;
-        }
-        large->size = size;
-
-
-
-        // Insert the new large block at the beginning of the linked list
-        large->next = mem->large_blocks;
-        mem->large_blocks = large;
-
-        return large->data;
-    }
-
-
-    // Allocate memory from the pool
-    void *allocated_mem = &mem->data[mem->size];
-
-    mem->size += size;
-    // Ensure the size is aligned to the specified boundary
-    mem->size = ASAS_ALIGN_MEMORY(mem->size);
-
-
-
-    return allocated_mem;
-}
-
-
-
-
-
-void asas_mem_control(int flags , AsasMeme_t *mem) {
-    if (mem == NULL) {
-        return;
-    }
-
-    if (flags & ASAS_MEMORY_ZERO_LARGE) {
-        AsasPoolLarge_t *current = mem->large_blocks;
-        while (current) {
-            memset(current->data, 0, current->size);
-            current = current->next;
+    if (flags & ASAS_MEM_ZERO) {
+        if (arena->offset > 0) {
+            memset(arena->block_start, 0, arena->offset);
         }
     }
+    if (flags & ASAS_MEM_RESET) {
+        arena->offset = 0;
+    }
+    if (flags & ASAS_MEM_FREE_LARGE) {
+        asas_large_node_t* current = arena->large_list;
 
-    if (flags & ASAS_MEMORY_ZERO) {
-        if (mem->data) {
-            memset(mem->data, 0, mem->capacity);
+        while (current != NULL) {
+            asas_large_node_t* next_node = current->next;
+            size_t total_size_large = sizeof(asas_large_node_t) + current->alloc_size;
+            asasPoolFree((void*)current, total_size_large);
+            current = next_node;
         }
+        arena->large_list = NULL;
     }
 
-    if (flags & ASAS_MEMORY_FREE_LARGE) {
-        AsasPoolLarge_t *current = mem->large_blocks;
-        while (current) {
-            AsasPoolLarge_t *next = current->next;
-            free(current->data);
-            free(current);
-            current = next;
-        }
-        mem->large_blocks = NULL;
-    }
-    else if (flags & ASAS_MEMORY_RESET_LARGE) {
-        mem->large_blocks = NULL;
-    }
-
-    if (flags & ASAS_MEMORY_RESET) {
-        AsasPoolLarge_t *current = mem->large_blocks;
-        while (current) {
-            AsasPoolLarge_t *next = current->next;
-            free(current->data);
-            free(current);
-            current = next;
-        }
-        mem->large_blocks = NULL;
-        mem->size = 0;
-    }
-
-    if (flags & ASAS_MEMORY_FREE) {
-        if (mem->data) {
-            free(mem->data);
-        }
-        free(mem);
-        return;
+    if (flags & ASAS_MEM_FREE) {
+        size_t total_size = sizeof(asas_arena_t) + arena->capacity;
+        asasPoolFree((void*)arena, total_size);
     }
 }
