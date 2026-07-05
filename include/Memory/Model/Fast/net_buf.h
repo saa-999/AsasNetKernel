@@ -1,92 +1,66 @@
-#ifndef NET_BUF_H
-#define NET_BUF_H
+#ifndef ASAS_HTTP_ARENA_H
+#define ASAS_HTTP_ARENA_H
 
 /**
- * ASAS Memory Management System (Memory Pool)
- * Optimized for small/medium allocations with a fallback linked list for large blocks.
+ * ASAS Memory Management System (Arena Allocator)
+ * Optimized for small/medium transient allocations with a fallback linked list for large blocks.
+ * Dedicated to HTTP request processing.
  */
 
 #include <stdlib.h>
 #include <stdint.h>
 
 
+#define ASAS_MAX_ALLOC_FROM_ARENA 4095      // Max size for standard arena allocation
+#define ASAS_DEFAULT_ARENA_SIZE (16 * 1024) // Default arena size (16 KB)
+#define ASAS_ARENA_ALIGNMENT 16             // Memory alignment boundary
+#define ASAS_ALIGN_MEMORY(size) (((size) + ASAS_ARENA_ALIGNMENT - 1) & ~(ASAS_ARENA_ALIGNMENT - 1))
+
+#define ASAS_MEM_FREE          0x001
+#define ASAS_MEM_FREE_LARGE    0x002
+#define ASAS_MEM_RESET         0x004
+#define ASAS_MEM_RESET_LARGE   0x008
+#define ASAS_MEM_ZERO          0x010
+#define ASAS_MEM_ZERO_LARGE    0x020
+
+// Node for large memory allocations that exceed arena limits
+typedef struct asas_large_node {
+    struct asas_large_node *next;
+    size_t alloc_size;
+    uint8_t *payload;
+} __attribute__((aligned(ASAS_ARENA_ALIGNMENT))) asas_large_node_t;
 
 
-// Pool Configuration Constants
-#define ASAS_MAX_ALLOC_FROM_POOL 4095      // Max size for standard pool allocation
-#define ASAS_DEFAULT_POOL_SIZE (16 * 1024) // Default pool size (16 KB)
-#define ASAS_POOL_ALIGNMENT 16             // Memory alignment boundary
-#define ASAS_ALIGN_MEMORY(size) (((size) + ASAS_POOL_ALIGNMENT - 1) & ~(ASAS_POOL_ALIGNMENT - 1))
-
-
-
-//    ASAS memory flags
-
-#define ASAS_MEMORY_FREE 0x001
-#define ASAS_MEMORY_FREE_LARGE 0x002
-#define ASAS_MEMORY_RESET 0x004
-#define ASAS_MEMORY_RESET_LARGE 0x008
-#define ASAS_MEMORY_ZERO 0x010
-#define ASAS_MEMORY_ZERO_LARGE 0x020
-
-// Node for large memory allocations that exceed pool limits
-typedef struct AsasPoolLarge {
-    struct AsasPoolLarge *next;
-    size_t size;
-    uint8_t *data;
-} __attribute__((aligned(ASAS_POOL_ALIGNMENT))) AsasPoolLarge_t; // Structure for large memory blocks with proper alignment
-
-
-
-
-
-
-
-
-// Main memory pool structure
-typedef struct AsasMeme {
+// Main memory arena structure (Bump Allocator Context)
+typedef struct asas_arena {
+    size_t offset;// Current offset in the arena (Bump Pointer)
     size_t capacity;
-    size_t size;                   // Current offset in the pool
-    uint8_t *data;
-    AsasPoolLarge_t *large_blocks; // Linked list for large allocations
-
-} __attribute__((aligned(ASAS_POOL_ALIGNMENT))) AsasMeme_t; // Memory pool structure with proper alignment
-
-
-
-
+    uint8_t *block_start;            // Pointer to the start of the memory block
+    asas_large_node_t *large_list;   // Linked list for oversized allocations
+} __attribute__((aligned(ASAS_ARENA_ALIGNMENT))) asas_arena_t;
 
 
 
 /**
- * @brief Initializes a new memory pool.
- * @param initial_capacity The starting capacity of the main pool.
- * @return Pointer to the allocated pool, or NULL on failure.
+ * @brief Initializes a new memory arena context.
+ * @param initial_capacity The starting capacity of the main arena.
+ * @return Pointer to the allocated arena, or NULL on failure.
  */
-AsasMeme_t* asmem(size_t initial_capacity);
-
-
-
-
+asas_arena_t* asas_arena_create(size_t initial_capacity);
 
 /**
- * @brief Allocates memory. Uses the pool if possible, otherwise allocates a new large block.
+ * @brief Allocates memory using the bump pointer, falling back to a large node if necessary.
+ * @param arena The target arena context.
  * @param size Requested allocation size.
  * @return Pointer to the allocated memory, or NULL on failure.
  */
-void* asmem_alloc(AsasMeme_t* mem, size_t size);
-
-
-
+void* asas_arena_alloc(asas_arena_t *arena, size_t size);
 
 /**
- * @brief Modifies the memory state using bitmask flags (refer to include/mem.h).
- * * @param flags A bitmask representing the desired memory operations ( erase, reset, or zero).
- * * @param mem The structure on which the operation will be performed
- * * @details This function performs targeted memory manipulation based on the provided flags.
- * It allows for efficient data editing, clearing, or zeroing depending on the
- * active bits in the mask.
+ * @brief Modifies the arena state using bitmask flags.
+ * @param flags A bitmask representing the desired memory operations (erase, reset, or zero).
+ * @param arena The arena context on which the operation will be performed.
  */
-void asas_mem_control(int flags , AsasMeme_t *mem);
+void asas_arena_control(uint32_t flags, asas_arena_t *arena);
 
-#endif /*END*/
+#endif /* ASAS_HTTP_ARENA_H */
