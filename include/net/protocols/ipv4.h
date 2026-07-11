@@ -22,13 +22,13 @@ static inline uint32_t ip_to_uint32(const char *ip);
     void build_ipv4_header(struct iphdr *header, IPv4_t *params, uint16_t payload_len);
 
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__BSD__)
-    #include <netinet/ip.h> 
+    #include <netinet/ip.h>
     void build_ipv4_header_bsd(struct ip *header, IPv4_t *params, uint16_t payload_len);
 
 #elif defined(_WIN32) || defined(_WIN64)
     #include <winsock2.h>
 #endif
 
-    unsigned short checksum(unsigned short *ptr , int nbytes);
+unsigned short checksum(const void *buff, int len);
 
 #endif
