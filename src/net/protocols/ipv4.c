@@ -4,18 +4,22 @@
 static inline uint32_t ip_to_uint32(const char *ip) {
     uint32_t val=0;
     uint32_t res=0;
-    int shift=0;
-    while (*ip) {
-        if (*ip != '.') {
+    int octets=0;
+    while(*ip){
+        if(*ip >= '0' && *ip <= '9'){
             val = (val * 10) + (*ip - '0');
-        } else {
-            res |= (val << shift);
-            shift+=8;
+        }else if (*ip == '.') {
+            if(val > 255 || octets >= 3)return 0;
+            res = (res << 8) | val;
             val=0;
+            octets++;
+        }else{
+            return 0;
         }
         ip++;
     }
-    res |= (val << shift);
+    if(val > 255 || octets != 3) return 0;
+    res = (res << 8) | val;
     return res;
 }
 
@@ -24,8 +28,10 @@ void build_ipv4_header(struct iphdr *header, IPv4_t *params, uint16_t payload_le
     memset(header, 0, sizeof(*header));
 
     header->ihl = sizeof(struct iphdr) / 4;
-    header->daddr = ip_to_uint32(params->daddr);
-    header->saddr = ip_to_uint32(params->saddr);
+
+    header->saddr = htonl(ip_to_uint32(params->saddr));
+    header->daddr = htonl(ip_to_uint32(params->daddr));
+
     header->ttl = params->ttl;
     header->frag_off = htons(params->frag_off);
     header->id = htons(params->id);
@@ -35,7 +41,7 @@ void build_ipv4_header(struct iphdr *header, IPv4_t *params, uint16_t payload_le
     header->version = IPVERSION;
 
     header->check=0;
-    header->check=check((const void*)header , header->ihl * 4);
+    header->check=checksum((const void*)header , header->ihl * 4);
 }
 
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__BSD__)
@@ -49,8 +55,8 @@ void build_ipv4_header_bsd(struct ip *header, IPv4_t *params, uint16_t payload_l
     header->ip_off = htons(params->frag_off);
     header->ip_ttl = params->ttl;
     header->ip_p = params->protocol;
-    header->ip_src.s_addr = ip_to_uint32(params->saddr);
-    header->ip_dst.s_addr = ip_to_uint32(params->daddr);
+    header->ip_src.s_addr = htonl(ip_to_uint32(params->saddr));
+    header->ip_dst.s_addr = htonl(ip_to_uint32(params->daddr));
 
     header->ip_sum=0;
     header->ip_sum=checksum((const void*)header,header->ip_hl * 4);
@@ -66,7 +72,7 @@ unsigned short checksum(const void*buff, int len) {
 #if defined(__x86_64__)
     uint64_t block=0;
     while(len >= 8){
-        block = *((const uint64_t*)ptr);
+        memcpy(&block,ptr,8);
         __asm__ __volatile__(
             "addq %1, %0\n\t"
             "adcq $0, %0\n\t"
@@ -80,7 +86,7 @@ unsigned short checksum(const void*buff, int len) {
 #elif defined(__aarch64__)
     uint64_t block=0;
     while(len >= 8){
-        block = *((const uint64_t*)ptr);
+        memcpy(&block, ptr, 8);
         __asm__ __volatile__(
             "adds %0, %0, %1\n\t"
             "adcs %0, %0, xzr\n\t"
@@ -95,7 +101,7 @@ unsigned short checksum(const void*buff, int len) {
     uint32_t block=0;
     uint32_t sum32=0;
     while(len >= 4){
-        block = *((const uint32_t*)ptr);
+        memcpy(&block, ptr, 4);
         __asm__ __volatile__(
             "addl %1, %0\n\t"
             "adcl $0, %0\n\t"
@@ -108,14 +114,16 @@ unsigned short checksum(const void*buff, int len) {
     }
     sum+=sum32;
 #endif
-    uint16_t*rem_ptr=(uint16_t*)ptr;
+    uint16_t rem_val=0;
     while(len>1){
-        sum+=*rem_ptr++;
+        memcpy(&rem_val,ptr,2);
+        sum+=rem_val;
+        ptr+=2;
         len-=2;
     }
     if(len==1){
         uint16_t oddbyte=0;
-        *((uint8_t*)&oddbyte) = *(const uint8_t*)rem_ptr;
+        *((uint8_t*)&oddbyte) = *ptr;
         sum+=oddbyte;
     }
     sum = (sum & 0xffffffff) + (sum >> 32);
