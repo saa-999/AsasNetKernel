@@ -24,8 +24,6 @@ void build_ipv4_header(struct iphdr *header, IPv4_t *params, uint16_t payload_le
     memset(header, 0, sizeof(*header));
 
     header->ihl = sizeof(struct iphdr) / 4;
-    header->check=0;
-    header->check=check((const void*)header , header->ihl * 4);
     header->daddr = ip_to_uint32(params->daddr);
     header->saddr = ip_to_uint32(params->saddr);
     header->ttl = params->ttl;
@@ -35,6 +33,9 @@ void build_ipv4_header(struct iphdr *header, IPv4_t *params, uint16_t payload_le
     header->tot_len = htons(sizeof(struct iphdr) + payload_len);
     header->protocol = params->protocol;
     header->version = IPVERSION;
+
+    header->check=0;
+    header->check=check((const void*)header , header->ihl * 4);
 }
 
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__BSD__)
@@ -48,10 +49,11 @@ void build_ipv4_header_bsd(struct ip *header, IPv4_t *params, uint16_t payload_l
     header->ip_off = htons(params->frag_off);
     header->ip_ttl = params->ttl;
     header->ip_p = params->protocol;
-    header->check=0;
-    header->ip_sum=checksum((const void*)header,header->ip_hl * 4);
     header->ip_src.s_addr = ip_to_uint32(params->saddr);
     header->ip_dst.s_addr = ip_to_uint32(params->daddr);
+
+    header->ip_sum=0;
+    header->ip_sum=checksum((const void*)header,header->ip_hl * 4);
 }
 #elif defined(_WIN32) || defined(_WIN64)
  // I'll write it later.
