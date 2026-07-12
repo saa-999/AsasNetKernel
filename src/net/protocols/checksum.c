@@ -2,7 +2,9 @@
 
 #include <string.h>
 #include <stdint.h>
-
+/*
+NOTE: This function is incomplete.
+*/
 unsigned short checksum(const void*buff, int len) {
     const uint8_t*ptr=(const uint8_t*)buff;
     uint64_t sum=0;
