@@ -2,19 +2,20 @@
 
 #include <stdint.h>
 #include <assert.h>
+#include "compiler.h"
 
-unsigned short checksum(const void* restrict buff, int len ){
+unsigned short checksum(const void* ASAS_RESTRICT  buff, int len ){
 	assert(((uintptr_t)buff % 16) == 0 && "Checksum buffer must be 16-byte aligned!");
  /*
  * CRITICAL: Expects 16-byte alignment for SIMD optimization.
  * Ensure Memory Allocator provides aligned buffers.
  */
-   const uint32_t * restrict ptr = (const uint32_t*)__builtin_assume_aligned(buff,16);
+   const uint32_t * ASAS_RESTRICT ptr = (const uint32_t*)ASAS_ASSUME_ALIGNED(buff,16);
    uint64_t sum=0;
 
-   __builtin_prefetch(ptr,0,0);
+   ASAS_PREFETCH(ptr,0,0);
 
-#pragma GCC unroll 4
+   ASAS_UNROLL(4);
    while (__builtin_expect(len >= 16,1)) {
        sum+=ptr[0];
        sum+=ptr[1];

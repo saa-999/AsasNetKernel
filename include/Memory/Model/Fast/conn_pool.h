@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include "compiler.h"
 
 
 
@@ -15,10 +16,10 @@
     #warning "Asas ConnPool: Unknown processor architecture detected. Defaulting to safe memory alignment parameters."
 #endif
 #define UNLIKELY_RENT_FAIL(p) \
-    __builtin_expect((p) == NULL || (p)->pool_array == NULL || (p)->available_count == 0 ,0)
+    UNLIKELY((p) == NULL || (p)->pool_array == NULL || (p)->available_count == 0 )
 
 #define UNLIKELY_RETURN_FAIL(p,n) \
-    __builtin_expect((p) == NULL || (n) == NULL || (p)->pool_array == NULL , 0)
+    UNLIKELY((p) == NULL || (n) == NULL || (p)->pool_array == NULL )
 
 
 #define ASAS_CONN_DEFAULT 4096
