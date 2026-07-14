@@ -2,6 +2,8 @@
 #include "Memory/Model/Fast/Core/sys_alloc.h"
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 static size_t get_optimal_capacity(size_t node_size, size_t capacity) {
     size_t pageSize = get_os_page_size();
@@ -12,15 +14,15 @@ static size_t get_optimal_capacity(size_t node_size, size_t capacity) {
 }
 
 connPool_t* init_conn_pool(size_t capacity) {
-    if (capacity == 0) return NULL;
+    if (__builtin_expect(capacity == 0 , 0) ) return NULL;
 
     size_t optimal_capacity = get_optimal_capacity(sizeof(conn_node_t), capacity);
 
     connPool_t *pool = (connPool_t *) malloc(sizeof(connPool_t));
-    if (pool == NULL) return NULL;
+    if (__builtin_expect(pool == NULL ,0)) return NULL;
 
     pool->pool_array = (conn_node_t *) asasPoolInit(sizeof(conn_node_t), optimal_capacity);
-    if (pool->pool_array == NULL) {
+    if (__builtin_expect(pool->pool_array == NULL,0)) {
         free(pool);
         return NULL;
     }
@@ -37,8 +39,7 @@ connPool_t* init_conn_pool(size_t capacity) {
     return pool;
 }
 conn_node_t* rent_conn_node(connPool_t *pool){
-    if(pool->capacity == 0 || pool->available_count == 0 || pool->pool_array == NULL){
-
+    if(UNLIKELY_RENT_FAIL(pool)){
         return NULL;
     }
 
@@ -49,7 +50,7 @@ conn_node_t* rent_conn_node(connPool_t *pool){
     return rent_node;
 }
 void return_conn_node(connPool_t *pool, conn_node_t *node){
-    if(pool == NULL || node == NULL || pool->pool_array == NULL) return;
+    if(UNLIKELY_RETURN_FAIL(pool, node)) return;
     node->next = pool->free_head;
     pool->free_head = node;
     pool->available_count++;
@@ -70,15 +71,15 @@ void free_conn_pool(connPool_t *pool){
     free(pool);
 }
 dataPool_t* init_data_pool(size_t capacity) {
-    if (capacity == 0) return NULL;
+    if (__builtin_expect(capacity == 0 ,0)) return NULL;
 
     size_t optimal_capacity = get_optimal_capacity(sizeof(data_node_t), capacity);
 
     dataPool_t *pool = (dataPool_t *) malloc(sizeof(dataPool_t));
-    if (pool == NULL) return NULL;
+    if (__builtin_expect(pool == NULL,0)) return NULL;
 
     pool->pool_array = (data_node_t *) asasPoolInit(sizeof(data_node_t), optimal_capacity);
-    if (pool->pool_array == NULL) {
+    if (__builtin_expect(pool->pool_array == NULL , 0 )) {
         free(pool);
         return NULL;
     }
@@ -95,7 +96,7 @@ dataPool_t* init_data_pool(size_t capacity) {
     return pool;
 }
 data_node_t* rent_data_node(dataPool_t *pool){
-    if(pool == NULL || pool->available_count == 0 || pool->pool_array == NULL ) return NULL;
+    if(UNLIKELY_RENT_FAIL(pool)) return NULL;
 
      data_node_t* rent_node = pool->free_head;
      pool->free_head = rent_node->next;
@@ -105,7 +106,7 @@ data_node_t* rent_data_node(dataPool_t *pool){
      return rent_node;
 }
 void return_data_node(dataPool_t *pool, data_node_t *node){
-   if(pool == NULL || node == NULL || pool->pool_array == NULL) return;
+   if(UNLIKELY_RETURN_FAIL(pool, node)) return;
     node->next = pool->free_head;
     pool->free_head = node;
     pool->available_count++;
@@ -121,3 +122,54 @@ void free_data_pool(dataPool_t *pool){
     }
     free(pool);
     }
+
+      ipPool_t* init_ip_pool(size_t capacity){
+        if (__builtin_expect(capacity == 0, 0)) {
+            return NULL;
+        }
+        size_t optimal_capacity = get_optimal_capacity(sizeof(ip_node_t), capacity);
+
+        ipPool_t* pool = (ipPool_t*) malloc(sizeof(ipPool_t));
+        if (__builtin_expect(pool == NULL, 0))return NULL;
+
+        pool->pool_array = (ip_node_t*) asasPoolInit(sizeof(ip_node_t), optimal_capacity);
+        if (__builtin_expect(pool->pool_array == NULL, 0)) {
+            free(pool);
+            return NULL;
+        }
+        pool->free_head = pool->pool_array;
+        pool->available_count = optimal_capacity;
+        pool->capacity = optimal_capacity;
+        for (size_t i = 0; i < optimal_capacity - 1; i++) {
+            pool->pool_array[i].next = &pool->pool_array[i + 1];
+        }
+        pool->pool_array[optimal_capacity - 1].next = NULL;
+        return pool;
+    }
+
+ip_node_t* rent_ip_node(ipPool_t*pool){
+    if(UNLIKELY_RENT_FAIL(pool)) return NULL;
+    ip_node_t* node = pool->free_head;
+    pool->free_head = node->next;
+    pool->available_count--;
+    node->next =NULL;
+    return node;
+}
+
+void return_ip_node(ipPool_t *pool, ip_node_t *node){
+    if(UNLIKELY_RETURN_FAIL(pool, node)) return;
+    node->next = pool->free_head;
+    pool->free_head = node;
+    pool->available_count++;
+    node->payload_len = 0;
+}
+
+void free_ip_pool(ipPool_t *pool){
+    if(pool==NULL) return;
+    if(pool->pool_array != NULL){
+        size_t node_size = sizeof(ip_node_t);
+         size_t total_size = ASAS_TOTAL_SIZE(node_size,pool->capacity);
+         asasPoolFree((ip_node_t*)pool->pool_array, total_size);
+    }
+    free(pool);
+}
