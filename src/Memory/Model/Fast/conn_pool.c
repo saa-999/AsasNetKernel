@@ -1,9 +1,11 @@
 #include "Memory/Model/Fast/conn_pool.h"
 #include "Memory/Model/Fast/Core/sys_alloc.h"
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <stdio.h>
 
 static size_t get_optimal_capacity(size_t node_size, size_t capacity) {
     size_t pageSize = get_os_page_size();
@@ -43,6 +45,9 @@ conn_node_t* rent_conn_node(connPool_t *pool){
         return NULL;
     }
 
+    ASAS_CHECK_POOL_WARNING(pool , "connPool" );
+
+
     conn_node_t* rent_node = pool->free_head;
     pool->free_head = rent_node->next;
     pool->available_count--;
@@ -51,6 +56,12 @@ conn_node_t* rent_conn_node(connPool_t *pool){
 }
 void return_conn_node(connPool_t *pool, conn_node_t *node){
     if(UNLIKELY_RETURN_FAIL(pool, node)) return;
+
+
+
+    ASAS_CHECK_POOL_RECOVERY(pool , "connPool");
+
+
     node->next = pool->free_head;
     pool->free_head = node;
     pool->available_count++;
@@ -98,6 +109,9 @@ dataPool_t* init_data_pool(size_t capacity) {
 data_node_t* rent_data_node(dataPool_t *pool){
     if(UNLIKELY_RENT_FAIL(pool)) return NULL;
 
+
+    ASAS_CHECK_POOL_WARNING(pool , "DataPool");
+
      data_node_t* rent_node = pool->free_head;
      pool->free_head = rent_node->next;
      pool->available_count--;
@@ -107,6 +121,11 @@ data_node_t* rent_data_node(dataPool_t *pool){
 }
 void return_data_node(dataPool_t *pool, data_node_t *node){
    if(UNLIKELY_RETURN_FAIL(pool, node)) return;
+
+
+   ASAS_CHECK_POOL_RECOVERY(pool , "DatePool");
+
+
     node->next = pool->free_head;
     pool->free_head = node;
     pool->available_count++;
@@ -149,6 +168,10 @@ void free_data_pool(dataPool_t *pool){
 
 ip_node_t* rent_ip_node(ipPool_t*pool){
     if(UNLIKELY_RENT_FAIL(pool)) return NULL;
+
+    ASAS_CHECK_POOL_WARNING(pool , "IpPool");
+
+
     ip_node_t* node = pool->free_head;
     pool->free_head = node->next;
     pool->available_count--;
@@ -158,6 +181,8 @@ ip_node_t* rent_ip_node(ipPool_t*pool){
 
 void return_ip_node(ipPool_t *pool, ip_node_t *node){
     if(UNLIKELY_RETURN_FAIL(pool, node)) return;
+
+    ASAS_CHECK_POOL_RECOVERY(pool,"IpPool");
     node->next = pool->free_head;
     pool->free_head = node;
     pool->available_count++;
