@@ -1,5 +1,8 @@
 #include "Memory/Model/Fast/net_buf.h"
 #include "Memory/Model/Fast/Core/sys_alloc.h"
+#include "asas_kerror.h"
+#include "compiler.h"
+
 
 #include <string.h>
 #include <stdint.h>
@@ -7,7 +10,9 @@
 
 
 asas_arena_t* asas_arena_create(size_t initial_capacity){
-    if(initial_capacity == 0) return NULL;
+    if(UNLIKELY(initial_capacity == 0)){
+    ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,"[asas_arena_create] Check your argument", NULL);
+    }
     size_t total_size = sizeof(asas_arena_t) + initial_capacity;
     asas_arena_t* arena = (asas_arena_t*)asasPoolInit(1, total_size);
     if(arena == NULL)return NULL;
@@ -20,11 +25,12 @@ asas_arena_t* asas_arena_create(size_t initial_capacity){
 void* asas_arena_alloc(asas_arena_t *arena, size_t size){
      size_t aligned_size = ASAS_ALIGN_MEMORY(size);
 
-     if(arena->offset +aligned_size > arena->capacity){
-         size_t total_large_size = sizeof(asas_large_node_t) + aligned_size;
+     if(UNLIKELY(arena->offset +aligned_size > arena->capacity)){
+       size_t total_large_size = sizeof(asas_large_node_t) + aligned_size;
       asas_large_node_t* large_node = (asas_large_node_t*)asasPoolInit(1 , total_large_size);
 
       if(large_node == NULL)return NULL;
+
       large_node->alloc_size = aligned_size;
       large_node->payload = (uint8_t*)(1 + large_node);
       large_node->next = arena->large_list;

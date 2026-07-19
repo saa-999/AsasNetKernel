@@ -15,7 +15,7 @@ unsigned short checksum(const void* ASAS_RESTRICT  buff, int len ){
 
    ASAS_PREFETCH(ptr,0,0);
 
-   ASAS_UNROLL(4);
+   ASAS_UNROLL(4)
    while (__builtin_expect(len >= 16,1)) {
        sum+=ptr[0];
        sum+=ptr[1];

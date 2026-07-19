@@ -1,6 +1,8 @@
 #include "Memory/Model/Fast/Core/sys_alloc.h"
-#include <stdio.h>
+#include "asas_kerror.h"
 
+#include <stdint.h>
+#include <stdio.h>
 
 
 size_t get_os_page_size() {
@@ -10,7 +12,10 @@ size_t get_os_page_size() {
     return (size_t)sysInfo.dwPageSize;
 #else
     long sizePage = sysconf(_SC_PAGESIZE);
-    if (sizePage == -1) return (size_t)4096;
+    if (sizePage == -1) {
+    ASAS_SET_ERR_AND_RETURN(ASAS_ERR_OS_GET_SIZE_PAGE,
+    "[sysconf] Failed to retrieve OS page size. Falling back to default: 4096 bytes", (size_t)4096);
+    }
     return (size_t)sizePage;
 #endif
 }
@@ -18,7 +23,10 @@ size_t get_os_page_size() {
  * Allocates anonymous memory directly from the OS (mmap/VirtualAlloc).
  */
 void* asasPoolInit(size_t node_size, size_t capacity) {
-    if (node_size == 0 || capacity == 0) return NULL;
+    if (node_size == 0 || capacity == 0){
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,
+        "[asasPoolInit] Invalid arguments: Zero size or capacity detected.", NULL);
+    }
 
 #if defined(_WIN32) || defined(_WIN64)
     void *pool_init = VirtualAlloc(NULL,
@@ -26,7 +34,10 @@ void* asasPoolInit(size_t node_size, size_t capacity) {
                                    ASAS_WIN_ALLOC_FLAGS,
                                    ASAS_WIN_PROT_FLAGS);
 
-    if (pool_init == NULL) return NULL;
+    if (pool_init == NULL){
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_OS_ALLOC_FAIL,
+        "[VirtualAlloc] OS rejected memory allocation. System out of memory or invalid capacity.", NULL);
+    }
     return pool_init;
 #else
     void *pool_init = mmap(NULL,
@@ -35,7 +46,10 @@ void* asasPoolInit(size_t node_size, size_t capacity) {
                            ASAS_MMAP_FLAGS,
                            -1, 0);
 
-    if (pool_init == MAP_FAILED) return NULL;
+    if (pool_init == MAP_FAILED){
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_MMAP_FAILED,
+        "[mmap] Fatal: OS rejected anonymous memory mapping. Out of memory or limits exceeded.", NULL);
+    }
     return pool_init;
 #endif
 }
@@ -43,13 +57,15 @@ void asasPoolFree(void *ptr, size_t size){
     if(ptr == NULL || size == 0)return;
 #if defined (_WIN32) || defined (_WIN64)
     if(VirtualFree(ptr,0,MEM_RELEASE) == 0){
-        fprintf(stderr, "[SYSTEM MEMORY] can't free Data Windows Error Code: %lu\n", GetLastError());
+        ASAS_SET_ERR_VOID(ASAS_ERR_FREE_FAIL,
+                          "[VirtualFree] Fatal: Failed to release Windows virtual memory page.");
     }
 
 
 #else
     if(munmap(ptr, size) < 0){
-        perror("[SYSTEM MEMORY] can't free Data ");
+         ASAS_SET_ERR_VOID(ASAS_ERR_FREE_FAIL,
+                          "[munmap] Fatal: Failed to unmap POSIX memory block.");
     }
 #endif
 }
