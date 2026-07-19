@@ -10,13 +10,12 @@
 #include <stdio.h>
 #include <sys/types.h>
 #include <arpa/inet.h>
-#include <errno.h>
 #include <netdb.h>
 #include <string.h>
 #include <stdlib.h>
 
 #include "net/socket.h"
-#include "mem.h"
+
 
 #define PORT "8080"
 #define BACKLOG 1000
