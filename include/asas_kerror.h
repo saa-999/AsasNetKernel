@@ -29,7 +29,9 @@ typedef enum {
     ASAS_ERR_ALLOC_FAIL = -7,
     ASAS_ERR_EPOLL_CREATE_FAIL = -8,
     ASAS_ERR_EPOL_FLAG_FAIL = -9,
-    ASAS_ERR_EPOLL_WAIT_FAIL = -10
+    ASAS_ERR_EPOLL_WAIT_FAIL = -10,
+    ASAS_ERR_POOL_RECOVERED = -11,
+    ASAS_ERR_POOL_LOW = -12
 } asas_kerror_t;
 
 
@@ -51,11 +53,16 @@ typedef enum {
         return; \
     } while (0)
 
-
+    #define ASAS_SET_ERR_NON_RETURN(err_code, custom_msg) \
+        do { \
+            asas_last_kerror = (int8_t)(err_code); \
+            asas_last_kerror_msg = (custom_msg); \
+            asas_last_os_error = ASAS_GET_OS_ERR(); \
+        } while (0)
 
 
 
 static inline const char *asas_kstrerror(void){
-    return (asas_last_kerror_msg != NULL) ? asas_last_kerror_msg : "No error or unknown error";
+    return (asas_last_kerror_msg != NULL) ? asas_last_kerror_msg : "Asas::No error or unknown error";
 }
 #endif
