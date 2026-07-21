@@ -11,7 +11,7 @@
 
 asas_arena_t* asas_arena_create(size_t initial_capacity){
     if(UNLIKELY(initial_capacity == 0)){
-    ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,"[asas_arena_create] Check your argument", NULL);
+    ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,"[Asas::asas_arena_create] Check your argument", NULL);
     }
     size_t total_size = sizeof(asas_arena_t) + initial_capacity;
     asas_arena_t* arena = (asas_arena_t*)asasPoolInit(1, total_size);
@@ -23,6 +23,7 @@ asas_arena_t* asas_arena_create(size_t initial_capacity){
     return arena;
 }
 void* asas_arena_alloc(asas_arena_t *arena, size_t size){
+
      size_t aligned_size = ASAS_ALIGN_MEMORY(size);
 
      if(UNLIKELY(arena->offset +aligned_size > arena->capacity)){
