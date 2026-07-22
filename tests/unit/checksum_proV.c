@@ -1,0 +1,45 @@
+
+
+#include <stdint.h>
+
+unsigned short checksum_pro(const void* restrict buff, int len ){
+   const uint32_t * restrict ptr = (const uint32_t*)__builtin_assume_aligned(buff,16);
+   uint64_t sum=0;
+
+   __builtin_prefetch(ptr,0,0);
+
+#pragma GCC unroll 4
+   while (__builtin_expect(len >= 16,1)) {
+       sum+=ptr[0];
+       sum+=ptr[1];
+       sum+=ptr[2];
+       sum+=ptr[3];
+       ptr+=4;
+       len-=16;
+   }
+
+   while (__builtin_expect(len >= 4 , 0)) {
+    sum+=*ptr;
+    ptr++;
+    len-=4;
+   }
+   const uint8_t *restrict byte_ptr = (const uint8_t *)ptr;
+   uint16_t rem_val=0;
+   if(__builtin_expect(len >= 2, 0)){
+       rem_val = (byte_ptr[1] << 8) | byte_ptr[0];
+        sum += rem_val;
+        byte_ptr += 2;
+        len -= 2;
+   }
+
+   if (__builtin_expect(len == 1, 0)) {
+        sum += *byte_ptr;
+    }
+
+    sum = (sum & 0xffffffff) + (sum >> 32);
+    sum = (sum & 0xffffffff) + (sum >> 32);
+    sum = (sum & 0xffff) + (sum >> 16);
+    sum = (sum & 0xffff) + (sum >> 16);
+
+    return (unsigned short)~sum;
+}
