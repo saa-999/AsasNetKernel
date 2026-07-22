@@ -15,11 +15,11 @@
 #define ASAS_CTL_DEL  EPOLL_CTL_DEL
 #define ASAS_CTL_MOD  EPOLL_CTL_MOD
 
-#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD) 
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
 #include <sys/event.h>
 #define ASAS_CTL_ADD EV_ADD
-#define ASAS_CTL_DEL EV_DELETE 
-#define ASAS_CTL_MOD EV_ADD 
+#define ASAS_CTL_DEL EV_DELETE
+#define ASAS_CTL_MOD EV_ADD
 #define ASAS_POLLIN 0x0001
 #define ASAS_POLLOUT 0x0004
 #define ASAS_POLLERR 0x0008
@@ -41,9 +41,15 @@
 
 #endif
 
-
-
-
-
+#if defined (__linux__) ||  defined (__gnu_linux__) || defined (__APPLE__) || defined (__FreeBSD__) || defined (__OpenBSD__)
+#include <unistd.h>
+typedef int asas_epoll_fd_t ;
+#define ASAS_EPOLL_CLOSE(fd) close(fd)
+#elif  defined (_WIN32) || defined (_WIN64)
+#include <io.h>
+#include <windows.h>
+typedef void* asas_epoll_fd_t ;
+#define ASAS_EPOLL_CLOSE(fd) epoll_close(fd)
+#endif
 
 #endif
