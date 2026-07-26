@@ -3,6 +3,10 @@
 
 #include <string.h>
 #include <stdint.h>
+#include <sys/types.h>
+#include "compiler.h"
+#include "asas_kerror.h"
+
 /*
  *NOTE: It is very important to arrange the outputs of this function in network byte order using the `htonl` function.
  * */
@@ -34,8 +38,8 @@ void build_ipv4_header(struct iphdr *header, IPv4_t *params, uint16_t payload_le
 
     header->ihl = sizeof(struct iphdr) / 4;
 
-    header->saddr = htonl(ip_to_uint32(params->saddr));
-    header->daddr = htonl(ip_to_uint32(params->daddr));
+    header->saddr = htonl(params->saddr);
+    header->daddr = htonl(params->daddr);
 
     header->ttl = params->ttl;
     header->frag_off = htons(params->frag_off);
@@ -69,3 +73,59 @@ void build_ipv4_header_bsd(struct ip *header, IPv4_t *params, uint16_t payload_l
 #elif defined(_WIN32) || defined(_WIN64)
  // I'll write it later.
 #endif
+
+int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip) {
+
+    if (UNLIKELY(buflen < 20)) {
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_PACKET_TOO_SHORT, "ASAS:: PACKET IS SHORT [DROP PACKET]", ASAS_ERR_PACKET_TOO_SHORT);
+    }
+
+    uint8_t vhl = buf[0];
+    uint8_t version = (vhl >> 4) & 0x0F;
+    uint8_t ihl = vhl & 0x0F;
+
+    size_t header_len = ihl * 4;
+
+    if (UNLIKELY(version != 4)) {
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_IP_NOT_V4, "ASAS:: IP IS NOT V4", ASAS_ERR_IP_NOT_V4);
+    }
+
+    if (UNLIKELY(header_len < 20 || header_len > buflen)) {
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_MALFORMED_HEADER, "ASAS:: size of packet spoofing", ASAS_ERR_MALFORMED_HEADER);
+    }
+
+    if (UNLIKELY(checksum(buf, header_len) != 0)) {
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_BAD_CHECKSUM, "ASAS:: The data is corrupted or has been tampered with in transit", ASAS_ERR_BAD_CHECKSUM);
+    }
+
+#if defined(__linux__) || defined(__gnu_linux__)
+    const struct iphdr *ip_hdr = (const struct iphdr *)buf;
+
+    ip->tos      = ip_hdr->tos;
+    ip->tot_len  = ntohs(ip_hdr->tot_len);
+    ip->id       = ntohs(ip_hdr->id);
+    ip->frag_off = ntohs(ip_hdr->frag_off);
+    ip->ttl      = ip_hdr->ttl;
+    ip->protocol = ip_hdr->protocol;
+    ip->saddr    =  ntohl(ip_hdr->saddr);
+    ip->daddr    =  ntohl(ip_hdr->daddr);
+
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
+    const struct ip *ip_bsd = (const struct ip *)buf;
+
+    ip->tos      = ip_bsd->ip_tos;
+    ip->tot_len  = ntohs(ip_bsd->ip_len);
+    ip->id       = ntohs(ip_bsd->ip_id);
+    ip->frag_off = ntohs(ip_bsd->ip_off);
+    ip->ttl      = ip_bsd->ip_ttl;
+    ip->protocol = ip_bsd->ip_p;
+    ip->saddr    = ntohl(ip_bsd->ip_src.s_addr);
+    ip->daddr    = ntohl(ip_bsd->ip_dst.s_addr);
+#endif
+
+    if (UNLIKELY(ip->tot_len > buflen)) {
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_LENGTH_MISMATCH, "ASAS:: The ideal length for the gears exceeds the permissible limit.", ASAS_ERR_LENGTH_MISMATCH);
+    }
+
+    return 0;
+}
