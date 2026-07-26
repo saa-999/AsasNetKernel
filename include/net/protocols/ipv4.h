@@ -5,11 +5,12 @@
 
 typedef struct IPv4 {
     uint8_t  tos;
+    uint16_t tot_len;
     uint16_t frag_off;
     uint8_t  ttl;
     uint8_t  protocol;
-    char*    saddr;
-    char*    daddr;
+    uint32_t   saddr;
+    uint32_t   daddr;
     uint16_t id;
 } IPv4_t;
 
