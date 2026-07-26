@@ -64,8 +64,8 @@ void build_ipv4_header_bsd(struct ip *header, IPv4_t *params, uint16_t payload_l
     header->ip_off = htons(params->frag_off);
     header->ip_ttl = params->ttl;
     header->ip_p = params->protocol;
-    header->ip_src.s_addr = htonl(ip_to_uint32(params->saddr));
-    header->ip_dst.s_addr = htonl(ip_to_uint32(params->daddr));
+    header->ip_src.s_addr = htonl(params->saddr);
+    header->ip_dst.s_addr = htonl(params->daddr);
 
     header->ip_sum=0;
     header->ip_sum=checksum((const void*)header,header->ip_hl * 4);
