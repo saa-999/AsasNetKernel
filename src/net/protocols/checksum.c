@@ -1,8 +1,10 @@
 #include "net/protocols/checksum.h"
+#include "compiler.h"
 
 #include <stdint.h>
 #include <assert.h>
-#include "compiler.h"
+
+
 
 unsigned short checksum(const void* ASAS_RESTRICT  buff, int len ){
 	assert(((uintptr_t)buff % 16) == 0 && "Checksum buffer must be 16-byte aligned!");

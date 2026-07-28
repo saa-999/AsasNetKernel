@@ -1,5 +1,6 @@
 #ifndef  CHECKSUM_H
 #define CHECKSUM_H
+#include "macro.h"
 /*
  * NOTE:The function assumes that `@param buf` points to a memory
  * location divisible by 16; if it is not, this will result
@@ -7,6 +8,6 @@
  *
  * TODO:(The function is still under testing.)
   */
-unsigned short checksum(const void* restrict buff, int len );
+unsigned short checksum(const void* ASAS_RESTRICT  buff, int len );
 
 #endif
