@@ -1,5 +1,7 @@
 #ifndef IPV4_H
 #define IPV4_H
+#include "macro.h"
+
 #include <stdint.h>
 
 
@@ -15,7 +17,10 @@ typedef struct IPv4 {
 } IPv4_t;
 
 
-
+typedef struct {
+    char chars[3] ;
+    uint8_t len;
+}asas_ip_lut_entry_t;
 #if defined(__linux__)
     #include <netinet/ip.h>
     void build_ipv4_header(struct iphdr *header,
@@ -32,5 +37,57 @@ typedef struct IPv4 {
     #include <winsock2.h>
 #endif
 
+extern const asas_ip_lut_entry_t asas_ip_lut[256];
 
+static inline char * append_uint8_lut(char * ASAS_RESTRICT buf , uint8_t len){
+    const asas_ip_lut_entry_t *entry = &asas_ip_lut[len];
+
+    buf[0] = entry->chars[0];
+    buf[1] = entry->chars[1];
+    buf[2] = entry->chars[2];
+
+    return buf + entry->len;
+}
+
+static inline void uint32_to_ip_str(uint32_t ip , char * ASAS_RESTRICT buf){
+    char * ASAS_RESTRICT ptr = buf;
+
+    ptr = append_uint8_lut(ptr, (ip >> 24) & 0xFF);
+    *ptr++ = '.';
+
+    ptr = append_uint8_lut(ptr, (ip >> 16) & 0xFF);
+    *ptr++ = '.';
+
+    ptr = append_uint8_lut(ptr, (ip >> 8) & 0xFF);
+    *ptr++ = '.';
+
+    ptr = append_uint8_lut(ptr , ip & 0xFF);
+    *ptr= '\0';
+
+
+}
+/*
+ *NOTE: It is very important to arrange the outputs of this function in network byte order using the `htonl` function.
+ * */
+static inline uint32_t ip_to_uint32(const char *ip) {
+    uint32_t val=0;
+    uint32_t res=0;
+    int octets=0;
+    while(*ip){
+        if(*ip >= '0' && *ip <= '9'){
+            val = (val * 10) + (*ip - '0');
+        }else if (*ip == '.') {
+            if(val > 255 || octets >= 3)return 0;
+            res = (res << 8) | val;
+            val=0;
+            octets++;
+        }else{
+            return 0;
+        }
+        ip++;
+    }
+    if(val > 255 || octets != 3) return 0;
+    res = (res << 8) | val;
+    return res;
+}
 #endif
