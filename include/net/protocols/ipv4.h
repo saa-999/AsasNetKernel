@@ -3,6 +3,7 @@
 #include "macro.h"
 
 #include <stdint.h>
+#include <stddef.h>
 
 
 typedef struct IPv4 {
@@ -36,6 +37,8 @@ typedef struct {
 #elif defined(_WIN32) || defined(_WIN64)
     #include <winsock2.h>
 #endif
+
+int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip);
 
 extern const asas_ip_lut_entry_t asas_ip_lut[256];
 
