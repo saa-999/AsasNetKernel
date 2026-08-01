@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
-
+#include "compiler.h"
 
 typedef struct IPv4 {
     uint8_t  tos;
@@ -41,7 +41,11 @@ typedef struct {
 int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip);
 
 extern const asas_ip_lut_entry_t asas_ip_lut[256];
-
+/*
+ * NOTE: The @param buf must point to a memory block of at least 16 bytes to prevent a buffer overflow.
+ *
+ * It is strictly recommended to use the ASAS_IPV4_STR_LEN macro for memory allocation.
+ */
 static inline char * append_uint8_lut(char * ASAS_RESTRICT buf , uint8_t len){
     const asas_ip_lut_entry_t *entry = &asas_ip_lut[len];
 
@@ -79,8 +83,9 @@ static inline uint32_t ip_to_uint32(const char *ip) {
     while(*ip){
         if(*ip >= '0' && *ip <= '9'){
             val = (val * 10) + (*ip - '0');
+            if(UNLIKELY(val > 255)) return 0;
         }else if (*ip == '.') {
-            if(val > 255 || octets >= 3)return 0;
+            if(UNLIKELY(octets >= 3))return 0;
             res = (res << 8) | val;
             val=0;
             octets++;
@@ -89,7 +94,7 @@ static inline uint32_t ip_to_uint32(const char *ip) {
         }
         ip++;
     }
-    if(val > 255 || octets != 3) return 0;
+    if(UNLIKELY( octets != 3)) return 0;
     res = (res << 8) | val;
     return res;
 }
