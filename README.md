@@ -10,7 +10,7 @@ The core was designed to be cross-platform, making it easy for programmers to de
 
 
 ## Project Structuring
-
+```
 ├── CONTRIBUTING.md
 ├── Gemini
 │   └── GEMINI.md
@@ -128,6 +128,6 @@ The core was designed to be cross-platform, making it easy for programmers to de
         ├── test_mem_basic.c
         ├── test_socket_basic.c
         └── test_time_checksum.c
-
+```
 
 ## Applications developed using this kernel.
