@@ -48,8 +48,12 @@ typedef int asas_epoll_fd_t ;
 #elif  defined (_WIN32) || defined (_WIN64)
 #include <io.h>
 #include <windows.h>
+#include <winsock2.h>
+
 typedef void* asas_epoll_fd_t ;
 #define ASAS_EPOLL_CLOSE(fd) epoll_close(fd)
+#define ASAS_SOCKET_CLOSE(fd) closesocket((SOCKET)(fd))
+#define ASAS_EPOLL_PORT_CLOSE(port) epoll_close(port)
 #endif
 
 #endif
