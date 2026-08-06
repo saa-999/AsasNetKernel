@@ -23,7 +23,9 @@ asas_arena_t* asas_arena_create(size_t initial_capacity){
     return arena;
 }
 void* asas_arena_alloc(asas_arena_t *arena, size_t size){
-
+    if (UNLIKELY(size == 0 || size > ASAS_MAX_ALLOC_FROM_ARENA)){
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_EXCEEDS_MAX_ALLOC, "[Asas::asas_arena_alloc] Requested allocation size exceeds the maximum safe limit (ASAS_MAX_ALLOC_FROM_ARENA).",NULL);
+    }
      size_t aligned_size = ASAS_ALIGN_MEMORY(size);
 
      if(UNLIKELY(arena->offset +aligned_size > arena->capacity)){
