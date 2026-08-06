@@ -1,6 +1,8 @@
 #include "Memory/Model/Fast/conn_pool.h"
 #include "Memory/Model/Fast/Core/sys_alloc.h"
+#include "compiler.h"
 
+#include "asas_kerror.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -22,7 +24,6 @@ connPool_t* init_conn_pool(size_t capacity) {
     }
 
     size_t optimal_capacity = get_optimal_capacity(sizeof(conn_node_t), capacity);
-
     connPool_t *pool = (connPool_t *) malloc(sizeof(connPool_t));
     if (UNLIKELY(pool == NULL)){
     ASAS_SET_ERR_AND_RETURN(ASAS_ERR_ALLOC_FAIL, "[ASAS::init_conn_pool] Fatal: malloc failed to allocate connPool_t structure.", NULL);
@@ -54,7 +55,7 @@ void return_conn_node(connPool_t *pool, conn_node_t *node){
     }
 
 
-
+     if(node->status == 0) ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::ConnPool] Critical: Attempted to double-free a connection node.");
     ASAS_CHECK_POOL_RECOVERY(pool , "[Asas::ConnPool] INFO: Capacity recovered. Connection starvation averted.");
 
 
@@ -114,6 +115,9 @@ void return_data_node(dataPool_t *pool, data_node_t *node){
    ASAS_SET_ERR_VOID(ASAS_ERR_INVALID_ARGS, "[Asas::DataPool] Invalid pool or node pointer passed to free.");
    }
 
+   if(node->data == NULL) {
+        ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::DataPool] Critical: Attempted to double-free a data node.");
+    }
 
    ASAS_CHECK_POOL_RECOVERY(pool , "[Asas::DataPool] INFO: Memory pressure alleviated. Buffer capacity restored.");
 
@@ -168,6 +172,10 @@ void free_data_pool(dataPool_t *pool){
 void return_ip_node(ipPool_t *pool, ip_node_t *node){
     if(UNLIKELY_RETURN_FAIL(pool, node)) {
     ASAS_SET_ERR_VOID(ASAS_ERR_INVALID_ARGS, "[Asas::IpPool] Invalid pool or node pointer passed to free.");
+    }
+
+    if(node->payload_len == 0) {
+        ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::IpPool] Critical: Attempted to double-free an IP node.");
     }
 
     ASAS_CHECK_POOL_RECOVERY(pool,"[Asas::IpPool] INFO: Tracking capacity recovered. Pool stabilized.");
