@@ -63,7 +63,7 @@ typedef struct memory_chunk memory_chunk_t ;
 
 struct ip_node {
     ip_node_t* next;
-    uint32_t payload_len;
+    size_t payload_len;
 
     uint8_t buff[1516];
 };
@@ -71,8 +71,8 @@ typedef struct ipPool {
     ip_node_t * pool_array;
     ip_node_t * free_head;
 
-    uint32_t available_count;
-    uint32_t capacity;
+    size_t available_count;
+    size_t capacity;
 
     uint8_t status_flags;
     uint32_t warning_threshold;
@@ -98,8 +98,8 @@ typedef struct connPool {
     conn_node_t *pool_array;
     conn_node_t *free_head;
 
-    uint32_t available_count;
-    uint32_t capacity;
+    size_t available_count;
+    size_t capacity;
 
     uint8_t status_flags;
     uint32_t warning_threshold;
@@ -111,8 +111,8 @@ typedef struct dataPool{
     data_node_t *pool_array;
     data_node_t *free_head;
 
-    uint32_t available_count;
-    uint32_t capacity;
+    size_t available_count;
+    size_t capacity;
 
     uint8_t status_flags;
     uint32_t warning_threshold;

@@ -68,8 +68,13 @@ POOL_TYPE* init_##POOL_TYPE(size_t capacity) { \
 } \
 \
 void free_##POOL_TYPE(POOL_TYPE *pool) { \
-    if(pool == NULL) return; \
-    if(pool->pool_array != NULL) { \
+    if (pool == NULL) return; \
+    if (UNLIKELY(pool->available_count != pool->capacity)) { \
+        ASAS_SET_ERR_VOID(ASAS_ERR_INVALID_ARGS, \
+        "[ASAS::FreePool] CRITICAL LEAK: Attempted to free pool while nodes are still active!"); \
+        return; \
+    } \
+    if (pool->pool_array != NULL) { \
         size_t total_size = ASAS_TOTAL_SIZE(sizeof(NODE_TYPE), pool->capacity); \
         asasPoolFree((NODE_TYPE*)pool->pool_array, total_size); \
     } \

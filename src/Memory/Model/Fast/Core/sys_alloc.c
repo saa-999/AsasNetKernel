@@ -28,7 +28,10 @@ size_t get_os_page_size(){
     return cached_page_size;
 }
 /**
- * Allocates anonymous memory directly from the OS (mmap/VirtualAlloc).
+ * @brief Allocates anonymous memory directly from the OS (mmap/VirtualAlloc).
+ * 
+ * @pre     Caller MUST ensure that (`capacity` * `node_size`) does not overflow.
+ * @warning Failure to enforce capacity boundaries will result in a fatal heap vulnerability.
  */
 void* asasPoolInit(size_t node_size, size_t capacity) {
     if (UNLIKELY(node_size == 0 || capacity == 0)){
@@ -66,7 +69,7 @@ void* asasPoolInit(size_t node_size, size_t capacity) {
 void asasPoolFree(void *ptr, size_t size){
     if(UNLIKELY(ptr == NULL || size == 0))return;
 #if defined (_WIN32) || defined (_WIN64)
-    if(UNLIKELY(VirtualFree(ptr,0,MEM_RELEASE)) == 0){
+    if(UNLIKELY(VirtualFree(ptr,0,MEM_RELEASE) == 0)){
         ASAS_SET_ERR_VOID(ASAS_ERR_FREE_FAIL,
                           "[VirtualFree] Fatal: Failed to release Windows virtual memory page.");
     }
