@@ -10,7 +10,8 @@
 
 
 asas_arena_t* asas_arena_create(size_t initial_capacity){
-    if(UNLIKELY(initial_capacity == 0)){
+    if(UNLIKELY(initial_capacity == 0 ||
+                initial_capacity > SIZE_MAX - sizeof(asas_arena_t) )){
     ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,"[Asas::asas_arena_create] Check your argument", NULL);
     }
     size_t total_size = sizeof(asas_arena_t) + initial_capacity;
@@ -23,7 +24,9 @@ asas_arena_t* asas_arena_create(size_t initial_capacity){
     return arena;
 }
 void* asas_arena_alloc(asas_arena_t *arena, size_t size){
-
+    if (UNLIKELY(size == 0 || size > ASAS_MAX_ALLOC_FROM_ARENA)){
+        ASAS_SET_ERR_AND_RETURN(ASAS_ERR_EXCEEDS_MAX_ALLOC, "[Asas::asas_arena_alloc] Requested allocation size exceeds the maximum safe limit (ASAS_MAX_ALLOC_FROM_ARENA).",NULL);
+    }
      size_t aligned_size = ASAS_ALIGN_MEMORY(size);
 
      if(UNLIKELY(arena->offset +aligned_size > arena->capacity)){
@@ -58,14 +61,14 @@ void asas_arena_control(uint32_t flags, asas_arena_t *arena) {
     if (flags & ASAS_MEM_RESET) {
         arena->offset = 0;
     }
-    if (flags & ASAS_MEM_FREE_LARGE) {
+    if((flags & ASAS_MEM_FREE_LARGE) || (flags & ASAS_MEM_FREE)){
         asas_large_node_t* current = arena->large_list;
+        while(current != NULL){
+            asas_large_node_t* next = current->next;
+            size_t total_size = sizeof(asas_large_node_t) + current->alloc_size;
+            asasPoolFree((void*)current ,total_size);
+            current = next;
 
-        while (current != NULL) {
-            asas_large_node_t* next_node = current->next;
-            size_t total_size_large = sizeof(asas_large_node_t) + current->alloc_size;
-            asasPoolFree((void*)current, total_size_large);
-            current = next_node;
         }
         arena->large_list = NULL;
     }

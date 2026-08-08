@@ -8,13 +8,11 @@ Plug 'junegunn/fzf.vim'
 Plug 'neoclide/coc.nvim', {'branch': 'release'}
 Plug 'tpope/vim-fugitive'
 Plug 'airblade/vim-gitgutter'
-Plug 'bfrg/vim-cpp-modern'
 Plug 'puremourning/vimspector'
 Plug 'majutsushi/tagbar'
 Plug 'jiangmiao/auto-pairs'
 Plug 'tpope/vim-surround'
 call plug#end()
-
 
 set nocompatible
 syntax enable
@@ -22,13 +20,16 @@ filetype plugin indent on
 set encoding=utf-8
 set fileencoding=utf-8
 set hidden
-set updatetime=100
+set updatetime=300
 set timeoutlen=300
 set clipboard=unnamedplus
 set mouse=a
-set number relativenumber
+set number
+set norelativenumber
 set signcolumn=yes
-set cursorline
+set nocursorline
+set lazyredraw
+set ttyfast
 set colorcolumn=80
 set scrolloff=15
 set sidescrolloff=15
@@ -39,7 +40,7 @@ set softtabstop=4
 set expandtab
 set smartindent
 set cindent
-set foldmethod=syntax
+set foldmethod=manual
 set foldlevel=99
 set noswapfile
 set nobackup
@@ -50,44 +51,32 @@ set ignorecase
 set smartcase
 set incsearch
 set hlsearch
-set path+=/usr/include/**,/usr/local/include/**,/usr/src/**,./include/**,./src/**,./lib/**
+set path=.,./include,./src,/usr/include
 set wildmenu
 set wildmode=longest:full,full
 set termguicolors
 set background=dark
 
-
-hi Normal guibg=#1e1e2e guifg=#cdd6f4 ctermbg=234 ctermfg=252
-hi CursorLine guibg=#313244 ctermbg=235 cterm=NONE
-hi LineNr guifg=#6c7086 guibg=#1e1e2e ctermfg=242
-hi CursorLineNr guifg=#f38ba8 guibg=#313244 gui=bold ctermfg=204 cterm=bold
-hi ColorColumn guibg=#313244 ctermbg=235
-hi MatchParen guifg=#f9e2af guibg=#45475a gui=bold ctermfg=220 cterm=bold
-
-
-hi Identifier guifg=#89b4fa gui=NONE ctermfg=111
-hi String guifg=#a6e3a1 ctermfg=150
-hi Comment guifg=#6c7086 gui=italic ctermfg=242
+hi Normal guibg=#121212 guifg=#e0e0e0 ctermbg=233 ctermfg=254
+hi LineNr guifg=#5f5f5f guibg=#121212 ctermfg=240
+hi ColorColumn guibg=#262626 ctermbg=235
+hi MatchParen guifg=#ffaf00 guibg=#3a3a3a gui=bold ctermfg=214 cterm=bold
+hi Identifier guifg=#5fafd7 gui=NONE ctermfg=74
+hi String guifg=#87d787 ctermfg=114
+hi Comment guifg=#585858 gui=italic ctermfg=240
 
 augroup C_Advanced_Syntax
     autocmd!
-    autocmd FileType c,cpp syntax match cCustomTypes "\<\h\w*_t\>"
-    autocmd FileType c,cpp syntax keyword cCoreTypes struct union enum typedef size_t ssize_t pid_t uint32_t uint64_t int32_t int8_t uint8_t
-    autocmd FileType c,cpp syntax keyword cMemory malloc calloc realloc free mmap munmap memset memcpy memmove bzero
-    autocmd FileType c,cpp syntax keyword cSockets socket bind listen accept connect send recv sendto recvfrom getsockopt setsockopt inet_pton inet_ntoa htonl htons ntohl ntohs select poll epoll_wait epoll_ctl epoll_create
-    autocmd FileType c,cpp syntax keyword cSyscalls fork execve execvp wait waitpid exit kill signal sigaction pipe dup dup2 read write open close fcntl ioctl
-    autocmd FileType c,cpp syntax match cUserFunc "\<\h\w*\>\(\s*(\)\@="
-    autocmd FileType c,cpp syntax match cPointer "\*"
+    autocmd FileType c syntax keyword cCoreTypes struct union enum typedef size_t ssize_t pid_t uint32_t uint64_t int32_t int8_t uint8_t
+    autocmd FileType c syntax keyword cMemory malloc calloc realloc free mmap munmap memset memcpy memmove bzero
+    autocmd FileType c syntax keyword cSockets socket bind listen accept connect send recv sendto recvfrom getsockopt setsockopt inet_pton inet_ntoa htonl htons ntohl ntohs select poll epoll_wait epoll_ctl epoll_create
+    autocmd FileType c syntax keyword cSyscalls fork execve execvp wait waitpid exit kill signal sigaction pipe dup dup2 read write open close fcntl ioctl
 augroup END
 
-hi cCustomTypes guifg=#cba6f7 gui=bold
-hi cCoreTypes guifg=#f38ba8 gui=bold
-hi cMemory guifg=#f9e2af gui=bold
-hi cSockets guifg=#eba0ac gui=bold
-hi cSyscalls guifg=#fab387 gui=bold
-hi cUserFunc guifg=#89dceb gui=bold
-hi cPointer guifg=#f5c2e7 gui=bold
-
+hi cCoreTypes guifg=#ff5f87 gui=bold
+hi cMemory guifg=#d7af5f gui=bold
+hi cSockets guifg=#5fd7ff gui=bold
+hi cSyscalls guifg=#ff875f gui=bold
 
 let mapleader = " "
 nnoremap <leader>h :nohlsearch<CR>

@@ -2,7 +2,7 @@
 #define ASAS_CONN_POOL_H
 #include "compiler.h"
 #include "asas_kerror.h"
-
+#include "asas_platform.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -81,7 +81,7 @@ typedef struct ipPool {
 }ipPool_t;
 
 struct ASAS_NODE_ALIGN conn_node {
-    int32_t fd;
+    asas_epoll_fd_t fd;
     uint8_t status;
     uint32_t events;
     data_node_t *data_link;

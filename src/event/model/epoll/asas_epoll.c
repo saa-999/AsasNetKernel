@@ -30,7 +30,7 @@ AsasEngine_t * asas_create(int max_events){
    engine->internal_events = (struct epoll_event *)(((uint8_t *)raw_memory) + engine_size);
 
    engine->fd = epoll_create1(EPOLL_CLOEXEC);
-   if(UNLIKELY(engine->fd ==(asas_epoll_fd_t) -1)){
+   if(UNLIKELY(FD_RETURN(engine->fd))){
     free(raw_memory);
     ASAS_SET_ERR_AND_RETURN(ASAS_ERR_EPOLL_CREATE_FAIL,"[ASAS::asas_create] Fatal: epoll_create1 failed to initialize.", NULL);
    }
@@ -41,15 +41,15 @@ AsasEngine_t * asas_create(int max_events){
 }
 void asas_destroy(AsasEngine_t * engine){
    if(UNLIKELY(engine == NULL)) ASAS_SET_ERR_VOID(ASAS_ERR_INVALID_ARGS,"[ASAS::asas_destroy] can't AsasEpollEngine by null ");
-   if(LIKELY(engine->fd != (asas_epoll_fd_t)-1)) {
+   if(LIKELY(FD_RETURN(engine->fd))) {
        ASAS_EPOLL_CLOSE(engine->fd);
    }
    free(engine);
 }
 
-int asas_control(AsasEngine_t* engine , int op , int fd ,uint32_t flags , void *user_data ){
+int asas_control(AsasEngine_t* engine , int op , asas_epoll_fd_t fd ,uint32_t flags , void *user_data ){
 
-	if (UNLIKELY(engine == NULL || fd < 0)) {
+	if (UNLIKELY(engine == NULL || FD_RETURN(engine->fd))) {
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS, "[ASAS::asas_control] Invalid arguments: engine is NULL or fd is negative.", -1);
     }
 
