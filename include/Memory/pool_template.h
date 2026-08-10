@@ -4,7 +4,7 @@
 #include "Memory/Model/Fast/conn_pool.h"
 #include "Memory/Model/Fast/Core/sys_alloc.h"
 #include "compiler.h"
-
+#include "macro.h"
 #include "asas_kerror.h"
 
 
@@ -17,14 +17,13 @@
 
 static inline size_t get_optimal_capacity(size_t node_size, size_t capacity) {
     size_t pageSize = get_os_page_size();
-    size_t max_capacity = SIZE_MAX / node_size;
+    size_t max_capacity = ASAS_SIZE_MAX_SAFE(pageSize - 1) / node_size;
 
     if(UNLIKELY(capacity > max_capacity)) return 0;
 
     size_t init_bytes = node_size * capacity;
     size_t bytes_allocated = (init_bytes + pageSize - 1) & ~(pageSize - 1);
 
-    if(UNLIKELY(bytes_allocated < init_bytes)) return 0;
     return bytes_allocated / node_size;
 }
 
@@ -39,7 +38,7 @@ static inline size_t get_optimal_capacity(size_t node_size, size_t capacity) {
 #define ASAS_DEFINE_POOL(POOL_TYPE, NODE_TYPE, POOL_NAME_STR) \
 \
 POOL_TYPE* init_##POOL_TYPE(size_t capacity) { \
-    if (UNLIKELY(capacity == 0)) { \
+    if (UNLIKELY(capacity == 0 )) { \
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS, "[ASAS::init_" POOL_NAME_STR "] Invalid capacity: cannot be zero.", NULL); \
     } \
     size_t optimal_capacity = get_optimal_capacity(sizeof(NODE_TYPE), capacity); \
