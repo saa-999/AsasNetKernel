@@ -2,7 +2,7 @@
 #include "Memory/Model/Fast/Core/sys_alloc.h"
 #include "asas_kerror.h"
 #include "compiler.h"
-
+#include "macro.h"
 
 #include <string.h>
 #include <stdint.h>
@@ -11,7 +11,7 @@
 
 asas_arena_t* asas_arena_create(size_t initial_capacity){
     if(UNLIKELY(initial_capacity == 0 ||
-                initial_capacity > SIZE_MAX - sizeof(asas_arena_t) )){
+                initial_capacity > ASAS_SIZE_MAX_SAFE(ASAS_ARENA_ALIGNMENT))){
     ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,"[Asas::asas_arena_create] Check your argument", NULL);
     }
     size_t total_size = sizeof(asas_arena_t) + initial_capacity;

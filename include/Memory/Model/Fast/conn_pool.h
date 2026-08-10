@@ -3,6 +3,7 @@
 #include "compiler.h"
 #include "asas_kerror.h"
 #include "asas_platform.h"
+#include "macro.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -51,28 +52,31 @@
 
 
 
-
+#define ASAS_IP_NODE_PADDING 516
 
 #define ASAS_CONN_DEFAULT 4096
 
 typedef struct data_node data_node_t;
 typedef struct conn_node conn_node_t;
 typedef struct  ip_node ip_node_t;
+
 typedef struct memory_chunk memory_chunk_t ;
 
 
 struct ip_node {
     ip_node_t* next;
-    uint32_t payload_len;
+    size_t payload_len;
 
-    uint8_t buff[1516];
+    uint8_t buff[MTU]; 
+
+    uint8_t _reserved_padding[ASAS_IP_NODE_PADDING];
 };
 typedef struct ipPool {
     ip_node_t * pool_array;
     ip_node_t * free_head;
 
-    uint32_t available_count;
-    uint32_t capacity;
+    size_t available_count;
+    size_t capacity;
 
     uint8_t status_flags;
     uint32_t warning_threshold;
@@ -98,8 +102,8 @@ typedef struct connPool {
     conn_node_t *pool_array;
     conn_node_t *free_head;
 
-    uint32_t available_count;
-    uint32_t capacity;
+    size_t available_count;
+    size_t capacity;
 
     uint8_t status_flags;
     uint32_t warning_threshold;
@@ -111,8 +115,8 @@ typedef struct dataPool{
     data_node_t *pool_array;
     data_node_t *free_head;
 
-    uint32_t available_count;
-    uint32_t capacity;
+    size_t available_count;
+    size_t capacity;
 
     uint8_t status_flags;
     uint32_t warning_threshold;
