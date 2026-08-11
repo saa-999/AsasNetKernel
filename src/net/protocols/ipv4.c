@@ -75,45 +75,29 @@
     [252] = {{'2','5','2'}, 3},   [253] = {{'2','5','3'}, 3},   [254] = {{'2','5','4'}, 3},   [255] = {{'2','5','5'}, 3}
 };
 
-#if defined(__linux__)
-void build_ipv4_header(struct iphdr *header, IPv4_t *params, uint16_t payload_len) {
 
+void build_ipv4_header(asas_ipv4_hdr_t *header,
+                       IPv4_t *params,
+                       uint16_t payload_len) {
 
-    header->ihl = sizeof(struct iphdr) / 4;
-
+    header->version_ihl = (4 << 4) | (sizeof(asas_ipv4_hdr_t) / 4);
+    header->tos = params->tos;
+    header->tot_len = htons(sizeof(asas_ipv4_hdr_t) + payload_len);
+ 
+    header->id = htons(params->id);
+    
+ 
+    header->frag_off = htons(params->frag_off);  
+    header->ttl = params->ttl;
+    
+    
+    header->protocol = params->protocol;
+    header->check = 0;
     header->saddr = htonl(params->saddr);
     header->daddr = htonl(params->daddr);
-
-    header->ttl = params->ttl;
-    header->frag_off = htons(params->frag_off);
-    header->id = htons(params->id);
-    header->tos = params->tos;
-    header->tot_len = htons(sizeof(struct iphdr) + payload_len);
-    header->protocol = params->protocol;
-    header->version = IPVERSION;
-
-    header->check=0;
 }
 
-#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__BSD__)
-void build_ipv4_header_bsd(struct ip *header, IPv4_t *params, uint16_t payload_len) {
-    
-    header->ip_hl = sizeof(struct ip) / 4;
-    header->ip_v=4;
-    header->ip_tos = params->tos;
-    header->ip_len = sizeof(struct ip) + payload_len;
-    header->ip_id = htons(params->id);
-    header->ip_off = htons(params->frag_off);
-    header->ip_ttl = params->ttl;
-    header->ip_p = params->protocol;
-    header->ip_src.s_addr = htonl(params->saddr);
-    header->ip_dst.s_addr = htonl(params->daddr);
 
-    header->ip_sum=0;
-}
-#elif defined(_WIN32) || defined(_WIN64)
- // I'll write it later.
-#endif
 
 int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip) {
 

@@ -6,6 +6,25 @@
 #include <stddef.h>
 #include "compiler.h"
 
+PACK_BEGIN
+typedef struct {
+    uint8_t  version_ihl;   
+    uint8_t  tos;           
+    uint16_t tot_len;       
+    uint16_t id;            
+    uint16_t frag_off;      
+    uint8_t  ttl;           
+    uint8_t  protocol;      
+    uint16_t check;         
+    uint32_t saddr;         
+    uint32_t daddr;         
+} PACKED_ATTR asas_ipv4_hdr_t;
+PACK_END
+
+
+
+
+
 typedef struct IPv4 {
     uint8_t  tos;
     uint16_t tot_len;
@@ -22,21 +41,10 @@ typedef struct {
     char chars[3] ;
     uint8_t len;
 }asas_ip_lut_entry_t;
-#if defined(__linux__)
-    #include <netinet/ip.h>
-    void build_ipv4_header(struct iphdr *header,
+   
+    void build_ipv4_header(asas_ipv4_hdr_t *header,
         IPv4_t *params,
         uint16_t payload_len);
-
-#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__BSD__)
-    #include <netinet/ip.h>
-    void build_ipv4_header_bsd(struct ip *header,
-        IPv4_t *params,
-        uint16_t payload_len);
-
-#elif defined(_WIN32) || defined(_WIN64)
-    #include <winsock2.h>
-#endif
 
 int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip);
 

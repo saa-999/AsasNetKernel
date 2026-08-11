@@ -1,6 +1,21 @@
 #ifndef  COMPILER_H
 #define  COMPILER_H
 
+#if defined(_MSC_VER)
+    #define PACK_BEGIN __pragma(pack(push, 1))
+    #define PACK_END   __pragma(pack(pop))
+    #define PACKED_ATTR 
+#elif defined(__clang__) || defined(__GNUC__)
+    #define PACK_BEGIN _Pragma("pack(push, 1)")
+    #define PACK_END   _Pragma("pack(pop)")
+    #define PACKED_ATTR __attribute__((packed))
+#else
+    #error "Compiler not supported for strict memory packing. Data corruption risk!"
+#endif
+
+
+
+
 
 #if defined (__clang__) || defined (__GNUC__)
     #define LIKELY(x)   __builtin_expect(!!(x), 1)
