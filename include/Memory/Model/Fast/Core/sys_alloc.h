@@ -21,7 +21,8 @@
     #define ASAS_MMAP_PORT_FLAGS (PROT_READ | PROT_WRITE)
 #endif
 
-#define ASAS_TOTAL_SIZE(node_size, capacity) ((node_size) * (capacity))
+#define ASAS_TOTAL_SIZE(node_size, capacity, out) \
+    ( __builtin_mul_overflow((node_size), (capacity), (out)) ? 0 : *(out) )
 
 size_t get_os_page_size();
 void* asasPoolInit(size_t node_size, size_t capacity);

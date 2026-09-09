@@ -8,16 +8,16 @@
 
 PACK_BEGIN
 typedef struct {
-    uint8_t  version_ihl;   
-    uint8_t  tos;           
-    uint16_t tot_len;       
-    uint16_t id;            
-    uint16_t frag_off;      
-    uint8_t  ttl;           
-    uint8_t  protocol;      
-    uint16_t check;         
-    uint32_t saddr;         
-    uint32_t daddr;         
+    uint8_t  version_ihl;
+    uint8_t  tos;
+    uint16_t tot_len;
+    uint16_t id;
+    uint16_t frag_off;
+    uint8_t  ttl;
+    uint8_t  protocol;
+    uint16_t check;
+    uint32_t saddr;
+    uint32_t daddr;
 } PACKED_ATTR asas_ipv4_hdr_t;
 PACK_END
 
@@ -41,7 +41,7 @@ typedef struct {
     char chars[3] ;
     uint8_t len;
 }asas_ip_lut_entry_t;
-   
+
     void build_ipv4_header(asas_ipv4_hdr_t *header,
         IPv4_t *params,
         uint16_t payload_len);

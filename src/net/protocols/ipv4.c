@@ -1,10 +1,12 @@
 #include "net/protocols/ipv4.h"
-#include "net/protocols/checksum.h"
+#include "net/protocols/utils/checksum.h"
+#include "compiler.h"
+#include "asas_kerror.h"
 
 #include <stdint.h>
 #include <sys/types.h>
-#include "compiler.h"
-#include "asas_kerror.h"
+#include <arpa/inet.h>
+
 
 
 
@@ -83,14 +85,14 @@ void build_ipv4_header(asas_ipv4_hdr_t *header,
     header->version_ihl = (4 << 4) | (sizeof(asas_ipv4_hdr_t) / 4);
     header->tos = params->tos;
     header->tot_len = htons(sizeof(asas_ipv4_hdr_t) + payload_len);
- 
+
     header->id = htons(params->id);
-    
- 
-    header->frag_off = htons(params->frag_off);  
+
+
+    header->frag_off = htons(params->frag_off);
     header->ttl = params->ttl;
-    
-    
+
+
     header->protocol = params->protocol;
     header->check = 0;
     header->saddr = htonl(params->saddr);
@@ -100,13 +102,13 @@ void build_ipv4_header(asas_ipv4_hdr_t *header,
 
 
 int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip) {
-    if (UNLIKELY(buflen < sizeof(asas_ipv4_hdr_t)) {
+    if (UNLIKELY(buflen < sizeof(asas_ipv4_hdr_t) )) {
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_PACKET_TOO_SHORT, "ASAS:: PACKET IS SHORT [DROP PACKET]", ASAS_ERR_PACKET_TOO_SHORT);
     }
-   
-  const asas_ipv4_hdr *ip_hdr = (const asas_ipv4_hdr_t*)buf;
-   
- 
+
+    const asas_ipv4_hdr_t *ip_hdr = (const asas_ipv4_hdr_t*)buf;
+
+
     uint8_t version = (ip_hdr->version_ihl >> 4) & 0x0F;
     uint8_t ihl = ip_hdr->version_ihl & 0x0F;
 
@@ -116,14 +118,16 @@ int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip) {
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_IP_NOT_V4, "ASAS:: IP IS NOT V4", ASAS_ERR_IP_NOT_V4);
     }
 
-    if (UNLIKELY(header_len < sizeof(asas_ipv4_hdr_t) || header_len > buflen)) {
+    if (UNLIKELY(header_len < sizeof(asas_ipv4_hdr_t) || header_len > buflen) || ip_hdr->tos < header_len) {
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_MALFORMED_HEADER, "ASAS:: size of packet spoofing", ASAS_ERR_MALFORMED_HEADER);
     }
 
     if (UNLIKELY(checksum(buf, header_len) != 0)) {
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_BAD_CHECKSUM, "ASAS:: The data is corrupted or has been tampered with in transit", ASAS_ERR_BAD_CHECKSUM);
     }
-    
+
+
+
     ip->tos      = ip_hdr->tos;
     ip->tot_len  = ntohs(ip_hdr->tot_len);
     ip->id       = ntohs(ip_hdr->id);

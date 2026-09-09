@@ -54,7 +54,8 @@ typedef enum {
     ASAS_ERR_BAD_CHECKSUM = -16,
     ASAS_ERR_LENGTH_MISMATCH = -17,
     ASAS_ERR_EXCEEDS_MAX_ALLOC =  -18,
-    ASAS_ERR_DOUBLE_FREE = -19
+    ASAS_ERR_DOUBLE_FREE = -19,
+    ASAS_ERR_OVERFLOW = -20
 } asas_kerror_t;
 
 

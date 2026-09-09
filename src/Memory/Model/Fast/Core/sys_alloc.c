@@ -30,16 +30,20 @@ size_t get_os_page_size(){
 /**
  * @brief Allocates anonymous memory directly from the OS (mmap/VirtualAlloc).
  * 
- * @pre     Caller MUST ensure that (`capacity` * `node_size`) does not overflow.
- * @warning Failure to enforce capacity boundaries will result in a fatal heap vulnerability.
+ * @note  This function validates (capacity * node_size) internally and 
+ * returns ASAS_ERR_OVERFLOW on failure — the caller is not required 
+ * to pre-validate, though doing so is still good defensive practice.
+ * 
  */
 void* asasPoolInit(size_t node_size, size_t capacity) {
     if (UNLIKELY(node_size == 0 || capacity == 0)){
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,
         "[ASAS::asasPoolInit] Invalid arguments: Zero size or capacity detected.", NULL);
     }
-
-    size_t total_size = ASAS_TOTAL_SIZE(node_size, capacity);
+    size_t total_size = 0;
+    total_size = ASAS_TOTAL_SIZE(node_size, capacity , &total_size);
+    if(total_size == 0)  ASAS_SET_ERR_AND_RETURN(ASAS_ERR_OVERFLOW, 
+    "[Pool Init]: Excessive allocation will lead to a memory overflow.", NULL);
 
 #if defined(_WIN32) || defined(_WIN64)
     void *pool_init = VirtualAlloc(NULL,
