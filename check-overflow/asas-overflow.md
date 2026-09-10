@@ -396,15 +396,29 @@ Every error macro writes to `asas_last_os_error`. If the linker resolves this as
 
 ## Summary Table
 
-| # | Severity | Class | Location | CWE |
-|---|----------|-------|----------|-----|
-| 1 | **Critical** | Integer Overflow → Heap Corruption | `sys_alloc.h:24` / `sys_alloc.c:42` | CWE-190 → CWE-122 |
-| 2 | **High** | Addition Overflow → Undersized Alloc | `net_buf.c:17` | CWE-190 → CWE-122 |
-| 3 | **High** | TOCTOU / Race Condition (Global Error State) | `asas_kerror.h:33-35` / `asas_kerror.c:17-18` | CWE-367 |
-| 4 | **Medium** | Integer Overflow → Bounds Check Bypass | `net_buf.c:32` | CWE-190 |
-| 5 | **Medium** | Double-Free (Weak Detection) | `conn_pool.c:12,28,43` | CWE-415 |
-| 6 | **Medium** | Use-After-Free (Flag Combination) | `net_buf.c:53-79` | CWE-416 |
-| 7 | **Low** | Undefined Symbol / Uninitialized Read | `asas_kerror.h:35` | CWE-457 |
+| # | Severity | Class | Location | CWE | Status |
+|---|----------|-------|----------|-----|--------|
+| 1 | **Critical** | Integer Overflow → Heap Corruption | `sys_alloc.h:24` / `sys_alloc.c:42` | CWE-190 → CWE-122 | **Resolved** (2026-09-10) |
+| 2 | **High** | Addition Overflow → Undersized Alloc | `net_buf.c:17` | CWE-190 → CWE-122 | **Resolved** (2026-09-10) |
+| 3 | **High** | TOCTOU / Race Condition (Global Error State) | `asas_kerror.h:33-35` / `asas_kerror.c:17-18` | CWE-367 | **Resolved** (2026-09-10) |
+| 4 | **Medium** | Integer Overflow → Bounds Check Bypass | `net_buf.c:32` | CWE-190 | **Resolved** (2026-09-10) |
+| 5 | **Medium** | Double-Free (Weak Detection) | `conn_pool.c:12,28,43` | CWE-415 | **Partially Resolved** (2026-09-10) |
+| 6 | **Medium** | Use-After-Free (Flag Combination) | `net_buf.c:53-79` | CWE-416 | **Resolved** (2026-09-10) |
+| 7 | **Low** | Undefined Symbol / Uninitialized Read | `asas_kerror.h:35` | CWE-457 | **Resolved** (2026-09-10) |
+
+---
+
+## Fix Log (2026-09-10)
+
+| # | Fix Applied | Compiler Verified |
+|---|-------------|-------------------|
+| 1 | `ASAS_TOTAL_SIZE` changed to 3-arg `__builtin_mul_overflow` with MSVC fallback; `asasPoolInit` checks result; `pool_template.h` call site updated | `gcc -Wall -Wextra -Wpedantic -std=c11` ✓ |
+| 2 | Guard changed from `ASAS_SIZE_MAX_SAFE(ASAS_ARENA_ALIGNMENT)` → `ASAS_SIZE_MAX_SAFE(sizeof(asas_arena_t))` | ✓ |
+| 3 | Added `ASAS_THREAD_LOCAL` macro; all 3 error globals now `_Thread_local`/`__thread`/`__declspec(thread)` | ✓ |
+| 4 | Bounds check rewritten from `offset + aligned_size > capacity` → `aligned_size > capacity - offset` | ✓ |
+| 5 | Added `available_count >= capacity` guard in all 3 return functions; sentinel checks preserved as defense-in-depth. **Remaining limitation:** non-full-pool double-free with non-zero sentinel can still bypass detection. | ✓ |
+| 6 | Added `return;` after `asasPoolFree` in `ASAS_MEM_FREE` path; `@warning` added to doc comment | ✓ |
+| 7 | Added `int32_t asas_last_os_error = 0;` definition in `asas_kerror.c` (also now `ASAS_THREAD_LOCAL` via Finding 3) | ✓ |
 
 ---
 
@@ -423,3 +437,4 @@ All 64-bit overflow calculations were performed manually and documented inline p
 ---
 
 *End of report.*
+

@@ -60,6 +60,9 @@ void* asas_arena_alloc(asas_arena_t *arena, size_t size);
  * @brief Modifies the arena state using bitmask flags.
  * @param flags A bitmask representing the desired memory operations (erase, reset, or zero).
  * @param arena The arena context on which the operation will be performed.
+ * @warning When ASAS_MEM_FREE is set, the arena is freed and the pointer becomes
+ *          dangling. The caller MUST NOT use the arena pointer after this call.
+ *          ASAS_MEM_FREE is processed last as a terminal operation.
  */
 void asas_arena_control(uint32_t flags, asas_arena_t *arena);
 

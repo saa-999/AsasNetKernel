@@ -1,18 +1,13 @@
 #include "asas_kerror.h"
 /*
  * =========================================================================================
- * @TODO       : [CRITICAL ARCHITECTURE FIX REQUIRED] - Thread Safety
+ * @RESOLVED   : Thread Safety — applied ASAS_THREAD_LOCAL (2026-09-10)
  * @LOCATION   : asas_last_kerror, asas_last_kerror_msg, asas_last_os_error
- * @ISSUE      : Race Condition in Global Error State
- * @DESC       : Kernel error variables are currently defined as global state. 
- *               In a multi-threaded network polling architecture (epoll/wepoll), 
- *               concurrent threads encountering errors will concurrently overwrite 
- *               these variables. This causes race conditions and returns entirely 
- *               invalid error contexts to upper layers.
- * @RESOLUTION : Refactor these variables to be thread-local immediately. 
- *               Use '_Thread_local' (C11 standard) or '__thread' (GCC/Clang extension) 
- *               to enforce strict thread-safe error isolation.
+ * @DESC       : Each thread now owns an isolated copy of these error variables via
+ *               _Thread_local (C11) / __thread (GCC/Clang) / __declspec(thread) (MSVC).
+ *               No synchronization required; no runtime overhead.
  * =========================================================================================
  */
-int8_t asas_last_kerror = ASAS_SUCCESS;
-const char* asas_last_kerror_msg = "Success";
+ASAS_THREAD_LOCAL int8_t asas_last_kerror = ASAS_SUCCESS;
+ASAS_THREAD_LOCAL const char* asas_last_kerror_msg = "Success";
+ASAS_THREAD_LOCAL int32_t asas_last_os_error = 0;

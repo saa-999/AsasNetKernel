@@ -10,6 +10,7 @@ void return_conn_node(connPool_t *pool, conn_node_t *node){
         ASAS_SET_ERR_VOID(ASAS_ERR_INVALID_ARGS, "[Asas::ConnPool] Invalid pool or node pointer passed to free.");
     }
     if(UNLIKELY(node->status == 0) )ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::ConnPool] Critical: Attempted to double-free a connection node.");
+    if(UNLIKELY(pool->available_count >= pool->capacity))ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::ConnPool] Critical: Pool full — probable double-free.");
     ASAS_CHECK_POOL_RECOVERY(pool , "[Asas::ConnPool] INFO: Capacity recovered. Connection starvation averted.");
 
     node->next = pool->free_head;
@@ -28,6 +29,9 @@ void return_data_node(dataPool_t *pool, data_node_t *node){
    if(UNLIKELY(node->data == NULL) ){
         ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::DataPool] Critical: Attempted to double-free a data node.");
    }
+   if(UNLIKELY(pool->available_count >= pool->capacity)){
+        ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::DataPool] Critical: Pool full — probable double-free.");
+   }
    ASAS_CHECK_POOL_RECOVERY(pool , "[Asas::DataPool] INFO: Memory pressure alleviated. Buffer capacity restored.");
 
     node->next = pool->free_head;
@@ -42,6 +46,9 @@ void return_ip_node(ipPool_t *pool, ip_node_t *node){
     }
     if(UNLIKELY(node->payload_len == 0)) {
         ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::IpPool] Critical: Attempted to double-free an IP node.");
+    }
+    if(UNLIKELY(pool->available_count >= pool->capacity)) {
+        ASAS_SET_ERR_VOID(ASAS_ERR_DOUBLE_FREE, "[Asas::IpPool] Critical: Pool full — probable double-free.");
     }
     ASAS_CHECK_POOL_RECOVERY(pool,"[Asas::IpPool] INFO: Tracking capacity recovered. Pool stabilized.");
 

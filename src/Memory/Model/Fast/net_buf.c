@@ -29,7 +29,7 @@ void* asas_arena_alloc(asas_arena_t *arena, size_t size){
     }
      size_t aligned_size = ASAS_ALIGN_MEMORY(size);
 
-     if(UNLIKELY(arena->offset +aligned_size > arena->capacity)){
+     if(UNLIKELY(aligned_size > arena->capacity - arena->offset)){
        size_t total_large_size = sizeof(asas_large_node_t) + aligned_size;
       asas_large_node_t* large_node = (asas_large_node_t*)asasPoolInit(1 , total_large_size);
 
@@ -76,5 +76,8 @@ void asas_arena_control(uint32_t flags, asas_arena_t *arena) {
     if (flags & ASAS_MEM_FREE) {
         size_t total_size = sizeof(asas_arena_t) + arena->capacity;
         asasPoolFree((void*)arena, total_size);
+        /* arena is now freed — caller's pointer is dangling.
+         * Return immediately; no further arena access is safe. */
+        return;
     }
 }

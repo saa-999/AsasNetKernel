@@ -74,7 +74,8 @@ void free_##POOL_TYPE(POOL_TYPE *pool) { \
         return; \
     } \
     if (pool->pool_array != NULL) { \
-        size_t total_size = ASAS_TOTAL_SIZE(sizeof(NODE_TYPE), pool->capacity); \
+        size_t total_size = 0; \
+        total_size = ASAS_TOTAL_SIZE(sizeof(NODE_TYPE), pool->capacity, &total_size); \
         asasPoolFree((NODE_TYPE*)pool->pool_array, total_size); \
     } \
     free(pool); \
