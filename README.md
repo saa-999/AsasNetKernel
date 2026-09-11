@@ -1,133 +1,96 @@
-# AsasNetKernel 
-The core was designed to be cross-platform, making it easy for programmers to develop any software or concept—regardless of complexity—and ASAS will streamline this process.
+# AsasNetKernel
 
-## features
-**You can communicate directly with the kernel, and you can interact with the transport layer smoothly and easily.**
+A low-level C networking kernel providing custom memory allocators, an event-driven I/O layer, raw IPv4 packet construction, HTTP request parsing, and OpenSSL/TLS wrappers. Designed as the core layer for the AsasNet server project.
 
-* Creating a custom payload for a network
-* It is possible to control the transport layer, as well as any other layer, regardless of its complexity.
-* Ease of use and its development
+## Table of Contents
 
+- [Background](#background)
+- [Features](#features)
+- [Project Structure](#project-structure)
+- [Install](#install)
+- [Usage](#usage)
+- [Security](#security)
+- [Contributing](#contributing)
 
-## Project Structuring
-```
-├── CONTRIBUTING.md
-├── Gemini
-│   └── GEMINI.md
-├── README.md
-├── benchmark_test
-├── compile_flags.txt
-├── docs
-│   ├── api.md
-│   ├── architecture.md
-│   └── development.md
-├── include
-│   ├── Memory
-│   │   └── Model
-│   │       └── Fast
-│   │           ├── Core
-│   │           │   └── sys_alloc.h
-│   │           ├── conn_pool.h
-│   │           └── net_buf.h
-│   ├── asas_config.h
-│   ├── asas_kerror.h
-│   ├── asas_platform.h
-│   ├── compiler.h
-│   ├── encryption.h
-│   ├── event
-│   │   └── model
-│   │       ├── asas_events.h
-│   │       ├── epoll
-│   │       │   └── asas_epoll.h
-│   │       └── wepoll
-│   │           └── wepoll.h
-│   ├── http.h
-│   ├── macro.h
-│   └── net
-│       ├── asas_connection.h
-│       ├── asas_socket.h
-│       ├── protocols
-│       │   ├── ipv4.h
-│       │   └── utils
-│       │       └── checksum.h
-│       └── socket.h
-├── scripts
-│   ├── build.sh
-│   ├── clean.sh
-│   └── run_tests.sh
-├── src
-│   ├── Memory
-│   │   └── Model
-│   │       └── Fast
-│   │           ├── Core
-│   │           │   └── sys_alloc.c
-│   │           ├── conn_pool.c
-│   │           └── net_buf.c
-│   ├── asas_config.c
-│   ├── asas_kerror.c
-│   ├── encryption.c
-│   ├── event
-│   │   └── model
-│   │       ├── asas_events.c
-│   │       ├── epoll
-│   │       │   └── asas_epoll.c
-│   │       └── wepoll
-│   │           ├── asas_wepoll.c
-│   │           └── wepoll.c
-│   ├── http.c
-│   ├── main.c
-│   └── net
-│       ├── asas_connection.c
-│       ├── protocols
-│       │   ├── ipv4.c
-│       │   └── utils
-│       │       └── checksum.c
-│       └── socket.c
-└── tests
-    ├── Makefile
-    ├── README.md
-    ├── edge_cases
-    │   ├── malformed.conf
-    │   ├── test_config_malformed.c
-    │   ├── test_epoll_edge_null.c
-    │   ├── test_epoll_max_events.c
-    │   └── test_mem_exhaustion.c
-    ├── fixtures
-    │   ├── certs
-    │   │   ├── cert.pem
-    │   │   └── key.pem
-    │   ├── helpers.c
-    │   └── mock_data
-    │       └── setting.conf
-    ├── integration
-    │   └── performance
-    │       └── test_epoll_bench_throughput.c
-    ├── reports
-    │   └── epoll_analysis_report.md
-    ├── security
-    │   ├── test_config_overflow.c
-    │   ├── test_mem_leaks.c
-    │   └── test_mem_reset_leak.c
-    └── unit
-        ├── check_compatibility.c
-        ├── checksum_asm.c
-        ├── checksum_c.c
-        ├── checksum_proV.c
-        ├── checksum_test
-        ├── test_config_basic.c
-        ├── test_epoll_api_flags.c
-        ├── test_epoll_basic.c
-        ├── test_epoll_data_copy.c
-        ├── test_epoll_destroy.c
-        ├── test_epoll_event_dispatch.c
-        ├── test_epoll_fd_management.c
-        ├── test_epoll_init.c
-        ├── test_epoll_wait_basic.c
-        ├── test_mem_alignment.c
-        ├── test_mem_api_sync.c
-        ├── test_mem_basic.c
-        ├── test_socket_basic.c
-        └── test_time_checksum.c
+## Background
+
+AsasNetKernel is the networking core of the AsasNet project. It provides direct control over network primitives — socket management, protocol-level packet construction, memory pooling, and event-driven I/O — without relying on higher-level abstractions. The project targets Linux as its primary platform, with partial Windows support via platform abstraction headers and the wepoll library.
+
+This is an active work-in-progress. Several subsystems (connection management, the Windows event model, and the unified server entry point) are still under development.
+
+## Features
+
+**Implemented and verified in the current codebase:**
+
+- **Custom memory pool allocator** — Page-aligned slab pools via `mmap`/`VirtualAlloc` with a generic `ASAS_DEFINE_POOL` macro for type-safe pool generation. Includes connection pools, data pools, and IP buffer pools.
+- **Arena (bump) allocator** — `asas_arena_t` provides fast bump allocation with 16-byte alignment and automatic fallback to a large-node linked list for oversized requests.
+- **Linux epoll wrapper** — `AsasEngine_t` wraps `epoll_create1`/`epoll_ctl`/`epoll_wait` behind a platform-neutral API (`asas_create`, `asas_control`, `asas_wait`, `asas_destroy`).
+- **Raw IPv4 header construction and parsing** — `build_ipv4_header()` and `asas_ipv4_rcv()` for building and decoding packed 20-byte IPv4 headers, with a fast lookup-table-based IP-to-string converter.
+- **Internet checksum** — `checksum()` implementing the RFC 1071 one's-complement checksum used in IP/TCP/UDP headers.
+- **HTTP request parser** — `parse_http_request()` extracts method, path, version, headers, and body from raw HTTP/1.x requests.
+- **OpenSSL/TLS wrappers** — `init_openssl()`, `create_context()`, `configure_ssl_context()`, and `create_ssl_client()` for TLS server setup using OpenSSL.
+- **Configuration loader** — `asas_config_load()` for reading key-value configuration files.
+- **Structured error handling** — Thread-local error state with 21 error codes, OS error capture (`errno`/`GetLastError()`), and diagnostic macros.
+- **Cross-platform foundation** — Platform abstraction headers (`asas_platform.h`, `compiler.h`, `sys_alloc.h`) with compile-time branches for Linux, BSD/macOS, and Windows.
+
+**In progress / not yet implemented:**
+
+- Connection session management (`asas_connection.c` — currently empty)
+- Windows event model (`asas_wepoll.c` — currently empty)
+- Unified event abstraction (`asas_events.c` — currently empty)
+- Server entry point (`main.c` — currently a stub)
+
+## Project Structure
+
+| Directory | Contents |
+|---|---|
+| `include/` | Public C headers — memory subsystem (`Memory/`), event layer (`event/`), networking (`net/`), protocol handling (`net/protocols/`), and top-level config/error/platform/compiler headers. |
+| `src/` | Implementation files mirroring the `include/` layout. |
+| `tests/` | Unit, integration, edge-case, and security tests with a dedicated `Makefile`. See [`tests/README.md`](tests/README.md). |
+| `scripts/` | Shell scripts for building (`build.sh`), cleaning (`clean.sh`), and running tests (`run_tests.sh`). |
+| `docs/` | Project documentation — [API reference](docs/api.md), [architecture overview](docs/architecture.md), [development guide](docs/development.md). |
+| `check-overflow/` | Memory-safety penetration test report from the `check-overflow` / `fix-overflow` security audit. |
+
+## Install
+
+### Prerequisites
+
+- GCC (or Clang) with C11 support
+- GNU Make
+- OpenSSL development headers (`libssl-dev` / `openssl-devel`)
+- Linux kernel headers (for epoll)
+
+### Build
+
+> **Note:** The build system is currently under construction. There is no root `Makefile` yet — the shell scripts in `scripts/` reference one but it does not exist. Once a root Makefile is in place:
+
+```bash
+./scripts/build.sh    # runs: make build
+./scripts/clean.sh    # runs: make clean
 ```
 
-## Applications developed using this kernel.
+### Tests
+
+```bash
+cd tests
+make all              # compile all test binaries
+make test             # compile and run
+```
+
+> **Known issue:** The `tests/Makefile` currently references source paths that have moved (`../src/net/asas_epoll.c` should be `../src/event/model/epoll/asas_epoll.c`). Tests will not compile until this is corrected.
+
+## Security
+
+AsasNetKernel is a security-relevant project operating at the network and memory-management layer. A formal memory-safety audit has been conducted via the `check-overflow` / `fix-overflow` workflow — see the [full report](check-overflow/asas-overflow.md).
+
+Of the 7 findings in that report, 6 have been patched. **One finding (Finding 5 — double-free heuristic in pool return functions) is partially resolved** — a runtime guard was added but the mitigation is heuristic rather than definitive.
+
+For vulnerability reporting guidelines, see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, branch naming, commit message format, and pull request process.
+
+## Applications Developed Using This Kernel
+
+*None listed yet.*
