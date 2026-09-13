@@ -58,10 +58,20 @@ void asas_arena_control(uint32_t flags, asas_arena_t *arena) {
             memset(arena->block_start, 0, arena->offset);
         }
     }
+    
+    if (flags & ASAS_MEM_ZERO_LARGE) {
+        asas_large_node_t* current = arena->large_list;
+        while(current != NULL) {
+            memset(current->payload, 0, current->alloc_size);
+            current = current->next;
+        }
+    }
+
     if (flags & ASAS_MEM_RESET) {
         arena->offset = 0;
     }
-    if((flags & ASAS_MEM_FREE_LARGE) || (flags & ASAS_MEM_FREE)){
+
+    if ((flags & ASAS_MEM_RESET_LARGE) || (flags & ASAS_MEM_FREE_LARGE) || (flags & ASAS_MEM_FREE)) {
         asas_large_node_t* current = arena->large_list;
         while(current != NULL){
             asas_large_node_t* next = current->next;
