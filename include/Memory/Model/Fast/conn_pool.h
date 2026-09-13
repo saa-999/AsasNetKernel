@@ -124,7 +124,7 @@ typedef struct dataPool{
     uint8_t reserved_padding[3];
 } dataPool_t;
 
-connPool_t* init_conn_pool(size_t capacity);
+connPool_t* init_connPool_t(size_t capacity);
 
 
 static inline conn_node_t* rent_conn_node(connPool_t *pool){
@@ -143,9 +143,9 @@ static inline conn_node_t* rent_conn_node(connPool_t *pool){
 }
 
 void return_conn_node(connPool_t *pool, conn_node_t *node);
-void free_conn_pool(connPool_t *pool);
+void free_connPool_t(connPool_t *pool);
 
-dataPool_t* init_data_pool(size_t capacity);
+dataPool_t* init_dataPool_t(size_t capacity);
 
 
 static inline data_node_t* rent_data_node(dataPool_t *pool){
@@ -165,9 +165,9 @@ static inline data_node_t* rent_data_node(dataPool_t *pool){
 }
 
 void return_data_node(dataPool_t *pool, data_node_t *node);
-void free_data_pool(dataPool_t *pool);
+void free_dataPool_t(dataPool_t *pool);
 
-ipPool_t* init_ip_pool(size_t capacity);
+ipPool_t* init_ipPool_t(size_t capacity);
 
 
 static inline ip_node_t* rent_ip_node(ipPool_t*pool){
@@ -187,7 +187,7 @@ static inline ip_node_t* rent_ip_node(ipPool_t*pool){
 
 
 void return_ip_node(ipPool_t *pool , ip_node_t *node);
-void free_ip_pool(ipPool_t *pool);
+void free_ipPool_t(ipPool_t *pool);
 
 
 
