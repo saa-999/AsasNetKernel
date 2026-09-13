@@ -166,6 +166,6 @@ The following interfaces are declared in headers but have **no implementation** 
 
 | Header | Status |
 |---|---|
-| `net/asas_connection.h` — Session management (`AsasSession_t`, `SessionState`) | `src/net/asas_connection.c` is 0 bytes. Header is marked `[!] The file is not ready [!]`. |
-| `event/model/asas_events.h` — Unified event abstraction | `src/event/model/asas_events.c` is 0 bytes. |
-| `event/model/wepoll/wepoll.h` — Windows epoll emulation (third-party) | `src/event/model/wepoll/asas_wepoll.c` (the AsasNet wrapper) is 0 bytes. The third-party `wepoll.c` is present. |
+| `net/asas_connection.h` — Session management (`AsasSession_t`, `SessionState`) | `src/socket/asas_connection.c` is 0 bytes. Header is marked `[!] The file is not ready [!]`. |
+| `event/model/asas_events.h` — Unified event abstraction | `src/io/asas_events.c` is 0 bytes. |
+| `event/model/wepoll/wepoll.h` — Windows epoll emulation (third-party) | `src/io/wepoll/asas_wepoll.c` (the AsasNet wrapper) is 0 bytes. The third-party `wepoll.c` is present. |

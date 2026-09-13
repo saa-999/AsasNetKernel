@@ -68,7 +68,7 @@ make test      # compile and run
 ### Known Issues With the Test Build
 
 > **Warning:** The `tests/Makefile` has path errors that prevent compilation:
-> 1. It references `../src/net/asas_epoll.c` — the actual path is `../src/event/model/epoll/asas_epoll.c`.
+> 1. It references `../src/net/asas_epoll.c` — the actual path is `../src/io/epoll/asas_epoll.c`.
 > 2. It references a `performance/` directory — the actual path is `integration/performance/`.
 > 3. Some unit tests include `"mem.h"` and call `asmem()`, which do not exist in the current codebase.
 
@@ -103,8 +103,8 @@ The following areas need work before the project reaches a functional state:
 | Task | Details |
 |---|---|
 | Root Makefile | No root build file exists; `scripts/*.sh` depend on one |
-| Connection management | `src/net/asas_connection.c` is empty |
-| Windows event wrapper | `src/event/model/wepoll/asas_wepoll.c` is empty |
-| Unified event abstraction | `src/event/model/asas_events.c` is empty |
+| Connection management | `src/socket/asas_connection.c` is empty |
+| Windows event wrapper | `src/io/wepoll/asas_wepoll.c` is empty |
+| Unified event abstraction | `src/io/asas_events.c` is empty |
 | Server entry point | `src/main.c` only queries page size and exits |
 | Test Makefile paths | Source paths and directory names need updating |
