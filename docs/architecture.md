@@ -1,130 +1,56 @@
 # Architecture Overview
 
-This document describes the module layout and design of AsasNetKernel. Only implemented subsystems are covered in detail; modules still under development are listed separately.
+**AsasNetKernel** is a specialized, agnostic network engine. It is designed to be completely unaware of application-layer protocols (L7), focusing solely on high-speed memory management, event multiplexing, and wire-level packet manipulation. It serves as a foundation for building Database Management Systems (DBMS) network layers, custom proxies, or advanced penetration testing tools.
 
 ---
 
-## Module Map
+## The Agnostic Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Platform["Platform Abstraction"]
-        asas_platform["asas_platform.h\nOS detection, fd types,\nsocket/epoll macros"]
-        compiler["compiler.h\nPack pragmas, LIKELY/UNLIKELY,\nalignment hints"]
+    subgraph Core["Core Foundation (Agnostic)"]
+        mem["Memory Subsystem\n(Pools & Arenas)"]
+        platform["Platform Macros & Errors"]
     end
 
-    subgraph Memory["Memory Subsystem"]
-        sys_alloc["sys_alloc\nmmap / VirtualAlloc\npage-aligned allocation"]
-        pool_template["pool_template.h\nASAS_DEFINE_POOL macro"]
-        conn_pool["conn_pool\nconnPool / dataPool / ipPool"]
-        net_buf["net_buf\nArena bump allocator"]
-        sys_alloc --> pool_template
-        pool_template --> conn_pool
-        sys_alloc --> net_buf
+    subgraph IO["I/O Multiplexing"]
+        epoll["Linux epoll"]
+        wepoll["Windows IOCP (wepoll)"]
     end
 
-    subgraph Event["Event Layer"]
-        asas_events["asas_events.h\nAsasEngine_t, asas_event_t"]
-        asas_epoll["asas_epoll\nLinux epoll wrapper"]
-        wepoll["wepoll\nWindows IOCP emulation"]
-        asas_events --> asas_epoll
-        asas_events -.->|not yet implemented| wepoll
+    subgraph Wire["Wire Layer (Packet Crafting)"]
+        ipv4["IPv4 Headers"]
+        chk["RFC 1071 Checksums"]
     end
 
-    subgraph Net["Networking"]
-        socket["socket\nTCP bind"]
-        asas_connection["asas_connection\nSession management"]
-        ipv4["ipv4\nHeader build / parse"]
-        checksum_mod["checksum\nRFC 1071"]
-        ipv4 --> checksum_mod
-    end
-
-    subgraph App["Application Layer"]
-        http["http\nHTTP/1.x request parser"]
-        encryption["encryption\nOpenSSL TLS wrappers"]
-        config["asas_config\nKey-value config loader"]
-    end
-
-    subgraph Support["Error Handling"]
-        kerror["asas_kerror\nThread-local error state\n21 error codes"]
-    end
-
-    Platform --> Memory
-    Platform --> Event
-    Memory --> Net
-    Event --> Net
-    Net --> App
-    kerror --> Memory
-    kerror --> Event
-    kerror --> Net
-
-    style asas_connection stroke-dasharray: 5 5
-    style wepoll stroke-dasharray: 5 5
+    Core --> IO
+    Core --> Wire
 ```
-
-Dashed borders indicate modules that are declared but not yet implemented.
 
 ---
 
 ## Subsystem Details
 
-### Memory Subsystem
+### 1. Core Foundation (`src/core/`)
+The foundational layer of the kernel. It has zero knowledge of networking concepts beyond buffer management.
+- **System Allocator (`sys_alloc.c`):** Bypasses `malloc` to request direct anonymous pages from the OS (`mmap`/`VirtualAlloc`) for massive allocations.
+- **Memory Pools (`conn_pool.c`):** Generates specialized slab pools for connection nodes, generic data nodes, and IP payload buffers. Uses strict double-free and exhaustion protections.
+- **Arena Allocator (`net_buf.c`):** A contiguous bump allocator designed for handling transient data (like incoming socket streams). Falls back to linked lists for allocations larger than `4095` bytes.
 
-The memory subsystem is layered:
+### 2. I/O Multiplexing (`src/io/`)
+Abstracts OS-level asynchronous I/O behind a standard interface.
+- **Linux (`epoll/`):** Provides a high-performance wrapper around `epoll_create1`, `epoll_ctl`, and `epoll_wait`.
+- **Windows (`wepoll/`):** Utilizes the `wepoll` library to translate `epoll` semantics over Windows I/O Completion Ports (IOCP), ensuring cross-platform high-concurrency without changing application logic.
 
-1. **`sys_alloc`** is the lowest layer — it requests anonymous memory pages from the OS (`mmap` on POSIX, `VirtualAlloc` on Windows) and releases them. All higher allocators build on this.
-
-2. **`pool_template`** provides `ASAS_DEFINE_POOL`, a C macro that generates init/free functions for a typed slab pool. The macro calls `get_optimal_capacity()` to round the requested capacity up to a page-aligned boundary, then calls `asasPoolInit()`. The resulting pool is a flat array of fixed-size nodes linked into a freelist.
-
-3. **`conn_pool`** instantiates three concrete pools using the macro: `connPool_t` (connection descriptors), `dataPool_t` (generic data nodes), and `ipPool_t` (IP packet buffers with MTU-sized payloads). Each pool type provides `rent_*` (allocate from freelist, inline) and `return_*` (return to freelist, with double-free guard) functions.
-
-4. **`net_buf`** provides an arena (bump) allocator. An arena is a contiguous block from `asasPoolInit` where allocations simply advance an offset pointer (16-byte aligned). Requests larger than 4095 bytes are handled by a separate linked list of individually allocated large nodes. The `asas_arena_control()` function manages the arena's lifecycle via bitflags (free, reset, zero).
-
-### Event Layer
-
-The event layer wraps OS-specific I/O multiplexing behind a common interface:
-
-- **`asas_epoll`** (Linux) — wraps `epoll_create1`, `epoll_ctl`, `epoll_wait` behind `asas_create`, `asas_control`, `asas_wait`, `asas_destroy`. The `AsasEngine_t` struct holds the epoll fd and a pre-allocated `epoll_event` buffer.
-
-- **`wepoll`** (Windows) — the third-party `wepoll.h`/`wepoll.c` library provides epoll-compatible functions over Windows IOCP. The AsasNet wrapper (`asas_wepoll.c`) is **not yet implemented** (0 bytes).
-
-- **`asas_events`** — intended as the unified abstraction layer over platform-specific backends. Currently **not yet implemented** (0 bytes). The header defines the shared types (`AsasEngine_t`, `asas_event_t`, `asas_data_t`) used by the epoll wrapper.
-
-### Networking
-
-- **`socket`** — creates a TCP socket, sets `SO_REUSEADDR`, and binds to `localhost:8080`. POSIX-only. Does not yet call `listen()`.
-
-- **`ipv4`** — builds and parses raw 20-byte IPv4 headers. Includes fast inline functions for IP string ↔ uint32 conversion using a precomputed lookup table.
-
-- **`checksum`** — implements the standard RFC 1071 internet checksum.
-
-- **`asas_connection`** — declares session tracking types (`AsasSession_t`, `SessionState`) but is **not yet implemented** (0 bytes). The header is marked `[!] The file is not ready [!]`.
-
-### Application Layer
-
-- **`http`** — parses HTTP/1.x requests (method, path, version, selected headers, body) and can forward raw data to a backend socket (`send_raw_to_django`).
-
-- **`encryption`** — initializes OpenSSL, creates TLS server contexts, loads PEM certificates, and binds client sockets to SSL sessions.
-
-- **`config`** — loads simple key-value configuration files (`server_version`, `log_path`).
-
-### Error Handling
-
-`asas_kerror` provides thread-local error state (error code, message string, OS error code) accessible from any module. 21 error codes are defined, ranging from `ASAS_SUCCESS` (0) to `ASAS_ERR_OVERFLOW` (-20). Error-setting macros (`ASAS_SET_ERR_AND_RETURN`, `ASAS_SET_ERR_VOID`) are used throughout the codebase for consistent error propagation.
-
-### Platform Abstraction
-
-- **`asas_platform.h`** — compile-time OS detection (`__linux__`, `_WIN32`, `__APPLE__`, `__FreeBSD__`). Maps epoll constants and fd types to platform-appropriate values. Defines `ASAS_EPOLL_CLOSE`, `ASAS_SOCKET_CLOSE`, and `FD_RETURN` macros.
-
-- **`compiler.h`** — abstracts compiler differences: struct packing (`PACK_BEGIN`/`PACK_END`/`PACKED_ATTR`), branch prediction hints (`LIKELY`/`UNLIKELY`), alignment assumptions (`ASAS_ASSUME_ALIGNED`), prefetch hints, and loop unrolling pragmas.
+### 3. Wire Layer (`src/wire/`)
+Designed specifically for packet crafting, injection, and manipulation. This layer allows developers to write custom network tools by manually assembling L3/L4 headers.
+- **IPv4 (`ipv4.c`):** Functions to build raw 20-byte IP headers, handle string-to-uint32 IP conversions using fast lookup tables, and verify header integrity.
+- **Checksums (`checksum.c`):** Implementation of RFC 1071 (Internet Checksum), mandatory for raw IP, TCP, and UDP packet injection.
 
 ---
 
-## Not Yet Implemented
+## Design Philosophy
 
-| Module | Header | Source Status |
-|---|---|---|
-| Connection management | `net/asas_connection.h` | `asas_connection.c` — 0 bytes |
-| Unified event abstraction | `asas/io/asas_event.h` | `asas_events.c` — 0 bytes |
-| Windows event wrapper | `asas/io/wepoll.h` | `asas_wepoll.c` — 0 bytes |
-| Server entry point | — | `main.c` — stub (queries page size and exits) |
+- **Zero Application Bias:** No HTTP, no TLS, no JSON parsing. The kernel handles bytes and sockets.
+- **Mechanical Sympathy:** Data structures are padded and aligned (e.g., 16-byte arena alignment) to prevent CPU cache misses.
+- **Developer Extensibility:** By exposing raw `wire/` manipulation and agnostic `core/` memory pools, developers can plug in custom DBMS protocols or raw packet sniffers directly into the event loop.
