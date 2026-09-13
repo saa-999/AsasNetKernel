@@ -6,7 +6,7 @@ This document provides a reference for AsasNetKernel's public C API. Only implem
 
 ## Memory Subsystem
 
-### System Allocator (`Memory/Model/Fast/Core/sys_alloc.h`)
+### System Allocator (`asas/core/sys_alloc.h`)
 
 | Function | Signature | Description |
 |---|---|---|
@@ -20,14 +20,14 @@ This document provides a reference for AsasNetKernel's public C API. Only implem
 |---|---|
 | `ASAS_TOTAL_SIZE(node_size, capacity, out)` | Computes `node_size * capacity` with overflow detection via `__builtin_mul_overflow` (GCC/Clang) or division-based check (MSVC). Sets `out` to the result. |
 
-### Pool Template (`Memory/pool_template.h`)
+### Pool Template (`asas/core/pool_template.h`)
 
 | Function / Macro | Description |
 |---|---|
 | `get_optimal_capacity(node_size, capacity)` | Returns the smallest capacity ≥ `capacity` such that `node_size * result` is a multiple of the OS page size. |
 | `ASAS_DEFINE_POOL(POOL_TYPE, NODE_TYPE, POOL_NAME_STR)` | Code-generation macro. Produces `init_<POOL_TYPE>(capacity)` and `free_<POOL_TYPE>(pool)` functions for a slab pool of `NODE_TYPE` nodes. |
 
-### Arena Allocator (`Memory/Model/Fast/net_buf.h`)
+### Arena Allocator (`asas/core/net_buf.h`)
 
 | Function | Signature | Description |
 |---|---|---|
@@ -35,7 +35,7 @@ This document provides a reference for AsasNetKernel's public C API. Only implem
 | `asas_arena_alloc` | `void* asas_arena_alloc(asas_arena_t *arena, size_t size)` | Bump-allocates `size` bytes (16-byte aligned). Requests exceeding `ASAS_MAX_ALLOC_FROM_ARENA` (4095 bytes) are allocated as separate large nodes linked to the arena. |
 | `asas_arena_control` | `void asas_arena_control(uint32_t flags, asas_arena_t *arena)` | Controls arena lifetime and state. Flags: `ASAS_MEM_FREE` (free arena), `ASAS_MEM_RESET` (reset offset to 0), `ASAS_MEM_ZERO` (zero arena memory), `ASAS_MEM_FREE_LARGE` / `ASAS_MEM_RESET_LARGE` / `ASAS_MEM_ZERO_LARGE` (same for the large-node list). |
 
-### Connection / Data / IP Pools (`Memory/Model/Fast/conn_pool.h`)
+### Connection / Data / IP Pools (`asas/core/conn_pool.h`)
 
 **Pool types:**
 
@@ -58,7 +58,7 @@ This document provides a reference for AsasNetKernel's public C API. Only implem
 
 ## Event Subsystem
 
-### Epoll Wrapper (`event/model/epoll/asas_epoll.h`)
+### Epoll Wrapper (`asas/io/asas_epoll.h`)
 
 | Function | Signature | Description |
 |---|---|---|
@@ -67,7 +67,7 @@ This document provides a reference for AsasNetKernel's public C API. Only implem
 | `asas_control` | `int asas_control(AsasEngine_t *engine, int op, int fd, uint32_t flags, void *user_data)` | Wraps `epoll_ctl`. Operations use `ASAS_CTL_ADD` / `ASAS_CTL_MOD` / `ASAS_CTL_DEL` constants from `asas_platform.h`. |
 | `asas_wait` | `int asas_wait(AsasEngine_t *engine, int timeout_ms, asas_event_t *events, int max_events)` | Wraps `epoll_wait`. Copies results into the caller's `asas_event_t` array. |
 
-**Key types (`event/model/asas_events.h`):**
+**Key types (`asas/io/asas_event.h`):**
 
 | Type | Description |
 |---|---|
@@ -86,7 +86,7 @@ This document provides a reference for AsasNetKernel's public C API. Only implem
 
 > **Warning:** The current `socket_init()` implementation does not call `listen()`. The returned socket is bound but cannot accept connections.
 
-### IPv4 (`net/protocols/ipv4.h`)
+### IPv4 (`wire/ipv4.h`)
 
 | Function | Signature | Description |
 |---|---|---|
@@ -95,7 +95,7 @@ This document provides a reference for AsasNetKernel's public C API. Only implem
 | `uint32_to_ip_str` | `void uint32_to_ip_str(uint32_t ip, char *buf)` | Converts a 32-bit IP address to dotted-decimal string using a lookup table. Inline. |
 | `ip_to_uint32` | `uint32_t ip_to_uint32(const char *ip)` | Parses a dotted-decimal string to a 32-bit IP address. Inline. |
 
-### Checksum (`net/protocols/utils/checksum.h`)
+### Checksum (`wire/checksum.h`)
 
 | Function | Signature | Description |
 |---|---|---|
@@ -167,5 +167,5 @@ The following interfaces are declared in headers but have **no implementation** 
 | Header | Status |
 |---|---|
 | `net/asas_connection.h` — Session management (`AsasSession_t`, `SessionState`) | `src/socket/asas_connection.c` is 0 bytes. Header is marked `[!] The file is not ready [!]`. |
-| `event/model/asas_events.h` — Unified event abstraction | `src/io/asas_events.c` is 0 bytes. |
-| `event/model/wepoll/wepoll.h` — Windows epoll emulation (third-party) | `src/io/wepoll/asas_wepoll.c` (the AsasNet wrapper) is 0 bytes. The third-party `wepoll.c` is present. |
+| `asas/io/asas_event.h` — Unified event abstraction | `src/io/asas_events.c` is 0 bytes. |
+| `asas/io/wepoll.h` — Windows epoll emulation (third-party) | `src/io/wepoll/asas_wepoll.c` (the AsasNet wrapper) is 0 bytes. The third-party `wepoll.c` is present. |

@@ -125,6 +125,6 @@ The event layer wraps OS-specific I/O multiplexing behind a common interface:
 | Module | Header | Source Status |
 |---|---|---|
 | Connection management | `net/asas_connection.h` | `asas_connection.c` — 0 bytes |
-| Unified event abstraction | `event/model/asas_events.h` | `asas_events.c` — 0 bytes |
-| Windows event wrapper | `event/model/wepoll/wepoll.h` | `asas_wepoll.c` — 0 bytes |
+| Unified event abstraction | `asas/io/asas_event.h` | `asas_events.c` — 0 bytes |
+| Windows event wrapper | `asas/io/wepoll.h` | `asas_wepoll.c` — 0 bytes |
 | Server entry point | — | `main.c` — stub (queries page size and exits) |
