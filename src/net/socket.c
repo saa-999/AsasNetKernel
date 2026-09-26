@@ -52,8 +52,9 @@ static asas_epoll_fd_t socket_fd(const char*ip ,const char *port  , int socket_t
     ASAS_EPOLL_CLOSE(fd);
     return -1;
   }
-    
-  if(listen(fd , 100))return -66;
+  if(p->ai_socktype != SOCK_DGRAM){
+    if(listen(fd , 100))return -66;
+  }
 
   return fd;
 }
