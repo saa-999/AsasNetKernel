@@ -1,73 +1,107 @@
-/**
- * @file socket.c
- * @brief Socket implementation.
- */
-
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <stdio.h>
-#include <sys/types.h>
-#include <arpa/inet.h>
-#include <netdb.h>
-#include <string.h>
-#include <stdlib.h>
-
 #include "net/socket.h"
+#include <stdlib.h>
+#include <sys/socket.h>
+#include <netdb.h>
+#include <fcntl.h>
+#include "asas_platform.h"
+ #include "compiler.h"
+#include  "asas_kerror.h"
+#include <stdlib.h>
+#include <stddef.h>
+
+static uint8_t non_blocking(asas_epoll_fd_t fd){
+  int flags = fcntl(fd , F_GETFL , 0);
+  if(flags < 0) ASAS_SET_ERR_AND_RETURN(ASAS_ERR_BLOCKING_FAIL , "ASAS::NET '(fcntl error)' faily non blocking  " , ASAS_ERR_BLOCKING_FAIL);
+  if(fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0 )ASAS_SET_ERR_AND_RETURN(ASAS_ERR_BLOCKING_FAIL , "ASAS:NET (eror fcntl F_SETFL) faily non blocking ",ASAS_ERR_BLOCKING_FAIL);
+
+  return 0;
+}
 
 
-#define PORT "8080"
-#define BACKLOG 1000
+static asas_epoll_fd_t socket_fd(const char*ip ,const char *port  , int socket_type , int famly ){
+  if(LIKELY(port == NULL))ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS , "ASAS::NET (error socket_fd) port faild" , ASAS_ERR_INVALID_ARGS );
+  
+  struct addrinfo hints , *res, *p;
+  asas_epoll_fd_t fd = -1;
+  int y = 1;
+  hints.ai_family = famly;
+  hints.ai_socktype = socket_type;
+  hints.ai_flags = (ip == NULL) ? AI_PASSIVE : 0;
 
-socket_t socket_init() {
-    struct addrinfo hints, *res, *p;
-    socket_t sock;
-    int yes = 1;
+  if(getaddrinfo(ip , port , &hints , &res) != 0) ASAS_SET_ERR_AND_RETURN(ASAS_ERR_ADRRINFO_FAIL, "[NET-SOCKET] getaddrinfo failed.", ASAS_ERR_ADRRINFO_FAIL);
+  
+  for(p = res ; p != NULL ; p = p->ai_next){
+    fd = socket(p->ai_family , p->ai_socktype , p->ai_protocol);
+    if(fd < 0) continue;
 
-    sock.socket_fd = -1;
-    sock.listen_fd = -1;
-    sock.addrs = NULL;
-    sock.addr_len = 0;
+    setsockopt(fd ,SOL_SOCKET , SO_REUSEADDR ,&y , sizeof(int) );
 
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-    hints.ai_flags = AI_PASSIVE;
-
-    if (getaddrinfo(NULL, PORT, &hints, &res) != 0) {
-        perror("getaddrinfo");
-        return sock;
-    }
-
-    for (p = res; p != NULL; p = p->ai_next) {
-        sock.socket_fd = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
-        if (sock.socket_fd < 0) {
-            continue;
+       if (p->ai_family == AF_INET6) {
+            int no = 0;
+            setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));
         }
 
-        if (setsockopt(sock.socket_fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(int)) == -1) {
-            perror("setsockopt");
-            close(sock.socket_fd);
-            freeaddrinfo(res);
-            sock.socket_fd = -1;
-            return sock;
-        }
+       if(bind(fd , p->ai_addr , p->ai_addrlen) == 0)  break;
+       ASAS_EPOLL_CLOSE(fd);
+       fd = -1;
+  }
+  if(p == NULL)return -50;
+  freeaddrinfo(res);
 
-        if (bind(sock.socket_fd, p->ai_addr, p->ai_addrlen) == 0) {
-            break;
-        }
+    if(fd >= 0 && non_blocking(fd) != 0){
+    ASAS_EPOLL_CLOSE(fd);
+    return -1;
+  }
+    
+  if(listen(fd , 100))return -66;
 
-        close(sock.socket_fd);
+  return fd;
+}
+
+socket_t* init_socket(config_t *config){
+  if(UNLIKELY(config == NULL || config->ip == NULL)){
+    ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,
+      "[Asas::init_socket] config is NULL or ip is empty or invalid", NULL);
+  }
+
+  socket_t* head = NULL;
+  socket_t* tail = NULL;
+  int family;
+  char* ip = config->ip->ip;
+
+  if(config->ip->flags & IPANY){
+    family = AF_UNSPEC;
+    ip = NULL;
+  } else if(config->ip->flags & IPV4){
+    family = AF_INET;
+  } else if(config->ip->flags & IPV6){
+    family = AF_INET6;
+  } else {
+    ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS,
+      "[Asas::init_socket] ip family flags not set", NULL);
+  }
+
+  for(port_t *res = config->port; res != NULL; res = res->next){
+    if(!(res->flags & (TCP | UDP))) continue;
+
+    int socket_type = (res->flags & TCP) ? SOCK_STREAM : SOCK_DGRAM;
+    asas_epoll_fd_t fd = socket_fd(ip, res->port, socket_type, family);
+    if(fd < 0) continue;
+
+    socket_t* node = (socket_t*)malloc(sizeof(socket_t));
+    if(UNLIKELY(node == NULL)){
+      ASAS_EPOLL_CLOSE(fd);
+      ASAS_SET_ERR_AND_RETURN(ASAS_ERR_ALLOC_FAIL, "ASAS::NET (error, malloc)", NULL);
     }
 
-    freeaddrinfo(res);
+    node->fd    = fd;
+    node->flags = (res->flags & TCP) ? TCP : UDP;
+    node->next  = NULL;
 
-    if (p == NULL) {
-        fprintf(stderr, "Failed to bind socket\n");
-        sock.socket_fd = -1;
-        return sock;
-    }
+    if(tail) tail->next = node;
+    else head = node;
+    tail = node;
+  }
 
-    return sock;
+  return head;
 }

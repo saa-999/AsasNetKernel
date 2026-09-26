@@ -1,24 +1,39 @@
-/**
- * @file socket.h
- * @brief Socket initialization and connection handling.
- */
 
-#ifndef ASAS_SOCKET_H
-#define ASAS_SOCKET_H
+#include "asas_platform.h"
+#include <stdint.h>
 
-#include <sys/socket.h>
-#include <netinet/in.h>
+#define TCP    0x001
+#define UDP    0x002
+#define IPV4   0x004
+#define IPV6   0x008
+#define IPANY  0x010
 
-typedef struct {
-    int socket_fd;
-    int listen_fd;
-    struct sockaddr_storage *addrs;
-    socklen_t addr_len;
-} socket_t;
+typedef  struct port{
+  const char* port;
+  uint32_t flags;
+  struct port *next;
+}port_t;
 
-/**
- * @brief Creates and binds a socket.
- */
-socket_t socket_init();
 
-#endif /* ASAS_SOCKET_H */
+
+typedef struct ip_config{
+  char* ip;
+  uint8_t flags; 
+}ip_config_t;
+
+typedef struct config{
+
+  port_t *port ;
+  struct ip_config *ip;
+  uint8_t flags ; // protocols 
+}config_t;
+
+typedef struct socket{
+  asas_epoll_fd_t fd ;
+  uint8_t flags; 
+  struct socket *next;
+}socket_t;
+
+
+ 
+socket_t* init_socket(config_t *config);
