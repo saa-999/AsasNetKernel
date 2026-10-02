@@ -10,6 +10,7 @@ A low-level C networking kernel providing custom memory allocators, an event-dri
 - [Install](#install)
 - [Usage](#usage)
 - [Security](#security)
+- [Third-party notices](#third-party-notices)
 - [Contributing](#contributing)
 
 ## Background
@@ -86,6 +87,16 @@ AsasNetKernel is a security-relevant project operating at the network and memory
 Of the 7 findings in that report, 6 have been patched. **One finding (Finding 5 — double-free heuristic in pool return functions) is partially resolved** — a runtime guard was added but the mitigation is heuristic rather than definitive.
 
 For vulnerability reporting guidelines, see [SECURITY.md](SECURITY.md).
+
+## Third-party notices
+
+AsasNetKernel includes the following third-party code, unmodified:
+
+| Component | Location | License |
+|---|---|---|
+| [wepoll](https://github.com/piscisaureus/wepoll) — epoll for Windows. Copyright 2012-2020, Bert Belder. | `third_party/wepoll/` (`wepoll.c`, `wepoll.h`) | BSD 2-Clause — see [`third_party/wepoll/LICENSE`](third_party/wepoll/LICENSE) |
+
+wepoll is compiled only for Windows targets. Its license requires that any redistribution in binary form (for example a `libasas.a` or DLL built for Windows) reproduce its copyright notice, list of conditions and disclaimer in the documentation or other materials shipped with it.
 
 ## Contributing
 

@@ -33,10 +33,6 @@
 #define WEPOLL_EXPORT
 #endif
 
-
-
-#if defined (_WIN32) || defined(_WIN64)
-
 #include <stdint.h>
 
 enum EPOLL_EVENTS {
@@ -135,7 +131,6 @@ WEPOLL_EXPORT int epoll_wait(HANDLE ephnd,
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
-
 
 #if defined(__clang__)
 #pragma clang diagnostic pop
@@ -2256,4 +2251,3 @@ SOCKET ws_get_base_socket(SOCKET socket) {
       return_set_error(INVALID_SOCKET, error);
   }
 }
-#endif

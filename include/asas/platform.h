@@ -27,7 +27,6 @@
 #define ASAS_POLLET  0x80000000
 
 #elif defined (_WIN32) || defined (_WIN64)
-#include "event/model/wepoll/wepoll.h"
 #define ASAS_POLLIN   EPOLLIN
 #define ASAS_POLLOUT  EPOLLOUT
 #define ASAS_POLLERR  EPOLLERR

@@ -6,8 +6,6 @@
 
 #if defined (__linux__) || defined (__gnu_linux__)
     #include <sys/epoll.h>
-#elif defined(_WIN32) || defined(_WIN64)
-    #include "event/model/wepoll/wepoll.h"
 #endif
 
 typedef union asas_data {

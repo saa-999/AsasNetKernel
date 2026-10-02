@@ -3,6 +3,9 @@
 #include "asas_kerror.h"
 #include "asas_platform.h"
 #include "event/model/asas_events.h"
+#if defined (_WIN32) || defined (_WIN64)
+#include "wepoll.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
