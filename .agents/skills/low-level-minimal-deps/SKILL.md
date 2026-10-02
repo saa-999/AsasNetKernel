@@ -118,7 +118,7 @@ correctness_boundary:
   rule: performance_never_excuses_undefined_behavior
   detail: >
     No optimization technique in this skill may rely on unspecified or
-    undefined behavior across the platforms declared in asas_platform.h.
+    undefined behavior across the platforms declared in include/asas/platform.h.
     Any bit-level or arithmetic trick must be verifiable as portable and
     correct, not merely fast on one compiler or architecture.
 
@@ -143,9 +143,9 @@ reference_anchors:
       files that exist so far. They are not permanent and will be
       superseded or joined by better examples as the kernel grows.
     files:
-      - include/Memory/Model/pool_template.h
-      - src/Memory/Model/Fast/Core/conn_pool.c
-      - src/Memory/Model/Fast/Core/net_buf.c
+      - src/mm/pool_template.h
+      - src/mm/conn_pool.c
+      - src/mm/net_buf.c
 
   update_policy:
     trigger: on_new_file_final_approval

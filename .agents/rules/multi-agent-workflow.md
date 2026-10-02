@@ -80,7 +80,7 @@ pipeline:
     agent: md-writer-memory-001
     action: generate_or_update_documentation
     input_from: user_approval
-    scope: docs/Memory/
+    scope: docs/mm/
     triggers_reference_anchor_update: true
 
 failure_routing:

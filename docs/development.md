@@ -35,9 +35,9 @@ Once a root Makefile is in place, the intended workflow is:
 The file `compile_flags.txt` contains flags used by `clangd` and similar language servers for IDE integration:
 
 ```
--I
-include
--Wall
+-I./include
+-I./src
+-I./third_party/wepoll
 ```
 
 ---
@@ -53,9 +53,9 @@ Tests live under `tests/` and have their own [Makefile](../tests/Makefile) and [
 | `tests/unit/` | Unit tests for individual modules (epoll, memory, socket, config, checksum) |
 | `tests/edge_cases/` | Edge-case and boundary-condition tests (malformed config, null epoll, memory exhaustion, max events) |
 | `tests/security/` | Security-focused tests (buffer overflow, memory leaks, reset-leak) |
-| `tests/integration/performance/` | Performance benchmarks (epoll throughput) |
+| `tests/bench/` | Performance benchmarks (epoll throughput; checksum variants in `tests/bench/checksum/`) |
 | `tests/fixtures/` | Shared test data — config files, TLS certificates, helper functions |
-| `tests/reports/` | Analysis reports (epoll analysis) |
+| `docs/reports/` | Analysis and audit reports (epoll analysis, memory-overflow audits) |
 
 ### Running
 
@@ -68,8 +68,8 @@ make test      # compile and run
 ### Known Issues With the Test Build
 
 > **Warning:** The `tests/Makefile` has path errors that prevent compilation:
-> 1. It references `../src/net/asas_epoll.c` — the actual path is `../src/event/model/epoll/asas_epoll.c`.
-> 2. It references a `performance/` directory — the actual path is `integration/performance/`.
+> 1. It references `../src/net/asas_epoll.c` — the actual path is `../src/event/backend/asas_epoll.c`.
+> 2. It references a `performance/` directory — the actual path is `bench/`.
 > 3. Some unit tests include `"mem.h"` and call `asmem()`, which do not exist in the current codebase.
 
 ---
@@ -80,10 +80,10 @@ See the [Architecture Overview](architecture.md) for a detailed module map and s
 
 Key conventions:
 
-- Headers in `include/` mirror the directory structure of implementations in `src/`.
+- Public headers live in `include/asas/` and are included as `"asas/..."`. Private headers sit next to their sources in `src/` and are included by name (e.g. `"sys_alloc.h"` from `src/mm/`). A public header never includes a private one. Vendored code lives in `third_party/` and is included only by the code that wraps it (`wepoll.h` only from `src/event/backend/`).
 - Platform-specific code uses `#ifdef __linux__` / `#ifdef _WIN32` / `#ifdef __APPLE__` compile-time branches — not runtime detection.
 - Memory allocation goes through `sys_alloc` (never raw `malloc` for pool/arena memory).
-- Error handling uses the `ASAS_SET_ERR_AND_RETURN` / `ASAS_SET_ERR_VOID` macros from `asas_kerror.h`.
+- Error handling uses the `ASAS_SET_ERR_AND_RETURN` / `ASAS_SET_ERR_VOID` macros from `asas/kerror.h`.
 
 ---
 
@@ -92,7 +92,7 @@ Key conventions:
 - **Indentation:** 4 spaces (no tabs).
 - **Naming:** `snake_case` for functions and variables. Type names use `PascalCase_t` suffix (e.g., `connPool_t`, `AsasEngine_t`).
 - **Include guards:** Every header uses `#ifndef HEADER_NAME_H` / `#define HEADER_NAME_H` / `#endif`.
-- **Platform macros:** Use the abstractions in `asas_platform.h` and `compiler.h` rather than raw `#ifdef _WIN32` in module code.
+- **Platform-specific code:** `#ifdef _WIN32` / `__linux__` branches and direct OS, epoll or Winsock calls belong only in `src/event/backend/` and in these named OS adapter files: `include/asas/platform.h`, `include/asas/kerror.h`, `src/mm/sys_alloc.c`, `src/net/socket.c`, `src/net/protocols/ipv4.c`. Everywhere else, use the abstractions in `asas/platform.h` and `asas/compiler.h`.
 
 ---
 
@@ -104,7 +104,7 @@ The following areas need work before the project reaches a functional state:
 |---|---|
 | Root Makefile | No root build file exists; `scripts/*.sh` depend on one |
 | Connection management | `src/net/asas_connection.c` is empty |
-| Windows event wrapper | `src/event/model/wepoll/asas_wepoll.c` is empty |
-| Unified event abstraction | `src/event/model/asas_events.c` is empty |
-| Server entry point | `src/main.c` only queries page size and exits |
+| Windows event wrapper | `src/event/backend/asas_wepoll.c` is empty |
+| Unified event abstraction | `src/event/events.c` is empty |
+| Server entry point | `examples/tcp-server/main.c` only queries page size and exits |
 | Test Makefile paths | Source paths and directory names need updating |

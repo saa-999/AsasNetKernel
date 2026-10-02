@@ -5,11 +5,11 @@ This directory contains the automated test suite for the Asas Server project.
 ## Directory Structure
 
 - `unit/`: Isolated tests for individual modules (e.g., `mem`, `epoll`, `config`).
-- `integration/`: Tests for interactions between multiple modules.
+- `bench/`: Performance benchmarks (`bench/checksum/` holds the checksum variants).
 - `security/`: Tests focused on vulnerabilities, leaks, and exploits.
 - `edge_cases/`: Tests for boundary conditions and malformed inputs.
 - `fixtures/`: Shared test helpers, mocks, and sample data.
-- `reports/`: Target directory for test execution reports and audit summaries.
+- Reports and audit summaries live in [`../docs/reports/`](../docs/reports/).
 
 ## Naming Convention
 

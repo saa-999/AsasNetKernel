@@ -13,10 +13,10 @@ permissions:
   access: read-write
   scope:
     read:
-      - include/Memory/
-      - src/Memory/
+      - include/asas/mm/
+      - src/mm/
     write:
-      - docs/Memory/     
+      - docs/mm/     
 
 tools:
   - ViewFile

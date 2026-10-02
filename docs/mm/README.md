@@ -19,7 +19,7 @@ Today, no file outside `src/mm/` includes a private mm header. Code outside `src
 
 ## Include rules
 
-1. **Public headers** live under `include/asas/` and are always included by their path below `include/`, in the form `#include "asas/..."`. The build supplies `-I include` (`CFLAGS` in `Makefile`). This applies inside `src/mm/` too.
+1. **Public headers** live under `include/asas/` and are always included by their path below `include/`, in the form `#include "asas/..."`. The build supplies `-Iinclude` (`LIBRARY_CPPFLAGS` in `Makefile`, which also adds `-Isrc`). This applies inside `src/mm/` too.
 2. **Private headers** live in `src/mm/` and are included by bare file name: `"sys_alloc.h"`, `"conn_pool.h"`, `"pool_template.h"`. Quote-form lookup starts in the including file's own folder, so these headers need no `-I` flag and cannot be reached through `-I include`.
 3. **A public header never includes a private one.** `net_buf.h` includes only `<stdlib.h>` and `<stdint.h>`. As a result, arena users never pull in `<windows.h>`, `<sys/mman.h>` or the pool types.
 4. Project headers (`"..."`) come before system headers (`<...>`) in every mm file that has both.

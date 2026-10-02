@@ -32,25 +32,27 @@ This is an active work-in-progress. Several subsystems (connection management, t
 - **OpenSSL/TLS wrappers** — `init_openssl()`, `create_context()`, `configure_ssl_context()`, and `create_ssl_client()` for TLS server setup using OpenSSL.
 - **Configuration loader** — `asas_config_load()` for reading key-value configuration files.
 - **Structured error handling** — Thread-local error state with 21 error codes, OS error capture (`errno`/`GetLastError()`), and diagnostic macros.
-- **Cross-platform foundation** — Platform abstraction headers (`asas_platform.h`, `compiler.h`, `sys_alloc.h`) with compile-time branches for Linux, BSD/macOS, and Windows.
+- **Cross-platform foundation** — Platform abstraction headers (`include/asas/platform.h`, `include/asas/compiler.h`, `src/mm/sys_alloc.h`) with compile-time branches for Linux, BSD/macOS, and Windows.
 
 **In progress / not yet implemented:**
 
 - Connection session management (`asas_connection.c` — currently empty)
-- Windows event model (`asas_wepoll.c` — currently empty)
-- Unified event abstraction (`asas_events.c` — currently empty)
-- Server entry point (`main.c` — currently a stub)
+- Windows event model (`src/event/backend/asas_wepoll.c` — currently empty)
+- Unified event abstraction (`src/event/events.c` — currently empty)
+- Server entry point (`examples/tcp-server/main.c` — currently a stub)
 
 ## Project Structure
 
 | Directory | Contents |
 |---|---|
-| `include/` | Public C headers — memory subsystem (`Memory/`), event layer (`event/`), networking (`net/`), protocol handling (`net/protocols/`), and top-level config/error/platform/compiler headers. |
-| `src/` | Implementation files mirroring the `include/` layout. |
-| `tests/` | Unit, integration, edge-case, and security tests with a dedicated `Makefile`. See [`tests/README.md`](tests/README.md). |
+| `include/asas/` | Public C headers — memory subsystem (`mm/`), event layer (`event/`), networking (`net/`), protocol handling (`net/protocols/`), and top-level config/error/platform/compiler headers. |
+| `src/` | Implementation files and private headers: `core/`, `mm/`, `event/` (backends in `event/backend/`), `net/` (protocols in `net/protocols/`). |
+| `third_party/wepoll/` | Vendored [wepoll](https://github.com/piscisaureus/wepoll) (epoll for Windows), unmodified. See [Third-party notices](#third-party-notices). |
+| `examples/` | Programs built on the library (`examples/tcp-server/`). |
+| `tests/` | Unit, edge-case and security tests, plus benchmarks in `tests/bench/`, with a dedicated `Makefile`. See [`tests/README.md`](tests/README.md). |
 | `scripts/` | Shell scripts for building (`build.sh`), cleaning (`clean.sh`), and running tests (`run_tests.sh`). |
 | `docs/` | Project documentation — [API reference](docs/api.md), [architecture overview](docs/architecture.md), [development guide](docs/development.md). |
-| `check-overflow/` | Memory-safety penetration test report from the `check-overflow` / `fix-overflow` security audit. |
+| `docs/reports/` | Analysis and memory-safety audit reports from the `check-overflow` / `fix-overflow` workflow. |
 
 ## Install
 
@@ -78,11 +80,11 @@ make all              # compile all test binaries
 make test             # compile and run
 ```
 
-> **Known issue:** The `tests/Makefile` currently references source paths that have moved (`../src/net/asas_epoll.c` should be `../src/event/model/epoll/asas_epoll.c`). Tests will not compile until this is corrected.
+> **Known issue:** The `tests/Makefile` currently references source paths that have moved (`../src/net/asas_epoll.c` should be `../src/event/backend/asas_epoll.c`). Tests will not compile until this is corrected.
 
 ## Security
 
-AsasNetKernel is a security-relevant project operating at the network and memory-management layer. A formal memory-safety audit has been conducted via the `check-overflow` / `fix-overflow` workflow — see the [full report](check-overflow/asas-overflow.md).
+AsasNetKernel is a security-relevant project operating at the network and memory-management layer. A formal memory-safety audit has been conducted via the `check-overflow` / `fix-overflow` workflow — see the [full report](docs/reports/overflow-audit-2026-09-10.md).
 
 Of the 7 findings in that report, 6 have been patched. **One finding (Finding 5 — double-free heuristic in pool return functions) is partially resolved** — a runtime guard was added but the mitigation is heuristic rather than definitive.
 

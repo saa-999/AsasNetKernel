@@ -1,2 +1,3 @@
--I./NetCore
 -I./include
+-I./src
+-I./third_party/wepoll

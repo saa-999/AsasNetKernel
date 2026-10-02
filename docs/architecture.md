@@ -9,8 +9,8 @@ This document describes the module layout and design of AsasNetKernel. Only impl
 ```mermaid
 flowchart TD
     subgraph Platform["Platform Abstraction"]
-        asas_platform["asas_platform.h\nOS detection, fd types,\nsocket/epoll macros"]
-        compiler["compiler.h\nPack pragmas, LIKELY/UNLIKELY,\nalignment hints"]
+        asas_platform["asas/platform.h\nOS detection, fd types,\nsocket/epoll macros"]
+        compiler["asas/compiler.h\nPack pragmas, LIKELY/UNLIKELY,\nalignment hints"]
     end
 
     subgraph Memory["Memory Subsystem"]
@@ -24,7 +24,7 @@ flowchart TD
     end
 
     subgraph Event["Event Layer"]
-        asas_events["asas_events.h\nAsasEngine_t, asas_event_t"]
+        asas_events["asas/event/events.h\nAsasEngine_t, asas_event_t"]
         asas_epoll["asas_epoll\nLinux epoll wrapper"]
         wepoll["wepoll\nWindows IOCP emulation"]
         asas_events --> asas_epoll
@@ -86,7 +86,7 @@ The event layer wraps OS-specific I/O multiplexing behind a common interface:
 
 - **`asas_epoll`** (Linux) — wraps `epoll_create1`, `epoll_ctl`, `epoll_wait` behind `asas_create`, `asas_control`, `asas_wait`, `asas_destroy`. The `AsasEngine_t` struct holds the epoll fd and a pre-allocated `epoll_event` buffer.
 
-- **`wepoll`** (Windows) — the third-party `wepoll.h`/`wepoll.c` library provides epoll-compatible functions over Windows IOCP. The AsasNet wrapper (`asas_wepoll.c`) is **not yet implemented** (0 bytes).
+- **`wepoll`** (Windows) — the third-party `third_party/wepoll/wepoll.h`/`wepoll.c` library provides epoll-compatible functions over Windows IOCP. The AsasNet wrapper (`src/event/backend/asas_wepoll.c`) is **not yet implemented** (0 bytes).
 
 - **`asas_events`** — intended as the unified abstraction layer over platform-specific backends. Currently **not yet implemented** (0 bytes). The header defines the shared types (`AsasEngine_t`, `asas_event_t`, `asas_data_t`) used by the epoll wrapper.
 
@@ -114,9 +114,9 @@ The event layer wraps OS-specific I/O multiplexing behind a common interface:
 
 ### Platform Abstraction
 
-- **`asas_platform.h`** — compile-time OS detection (`__linux__`, `_WIN32`, `__APPLE__`, `__FreeBSD__`). Maps epoll constants and fd types to platform-appropriate values. Defines `ASAS_EPOLL_CLOSE`, `ASAS_SOCKET_CLOSE`, and `FD_RETURN` macros.
+- **`asas/platform.h`** — compile-time OS detection (`__linux__`, `_WIN32`, `__APPLE__`, `__FreeBSD__`). Maps epoll constants and fd types to platform-appropriate values. Defines `ASAS_EPOLL_CLOSE`, `ASAS_SOCKET_CLOSE`, and `FD_RETURN` macros.
 
-- **`compiler.h`** — abstracts compiler differences: struct packing (`PACK_BEGIN`/`PACK_END`/`PACKED_ATTR`), branch prediction hints (`LIKELY`/`UNLIKELY`), alignment assumptions (`ASAS_ASSUME_ALIGNED`), prefetch hints, and loop unrolling pragmas.
+- **`asas/compiler.h`** — abstracts compiler differences: struct packing (`PACK_BEGIN`/`PACK_END`/`PACKED_ATTR`), branch prediction hints (`LIKELY`/`UNLIKELY`), alignment assumptions (`ASAS_ASSUME_ALIGNED`), prefetch hints, and loop unrolling pragmas.
 
 ---
 
@@ -125,6 +125,19 @@ The event layer wraps OS-specific I/O multiplexing behind a common interface:
 | Module | Header | Source Status |
 |---|---|---|
 | Connection management | `net/asas_connection.h` | `asas_connection.c` — 0 bytes |
-| Unified event abstraction | `event/model/asas_events.h` | `asas_events.c` — 0 bytes |
-| Windows event wrapper | `event/model/wepoll/wepoll.h` | `asas_wepoll.c` — 0 bytes |
-| Server entry point | — | `main.c` — stub (queries page size and exits) |
+| Unified event abstraction | `asas/event/events.h` | `src/event/events.c` — 0 bytes |
+| Windows event wrapper | `third_party/wepoll/wepoll.h` | `src/event/backend/asas_wepoll.c` — 0 bytes |
+| Server entry point | — | `examples/tcp-server/main.c` — stub (queries page size and exits) |
+
+---
+
+## Known Technical Debt
+
+### Layering: `mm` depends on `event` and `net` through `conn_pool.h`
+
+The layer order is `core` → `mm` → `event` → `net` → `net/protocols`, and a lower layer must not depend on a higher one. `src/mm/conn_pool.h` breaks this in two places:
+
+- **mm → event:** `conn_node` stores an `asas_epoll_fd_t fd` and a `uint32_t events` mask, and the header includes `asas/platform.h` for that type. That header is the event backend's selector: it pulls in `<sys/epoll.h>` on Linux.
+- **mm → net:** `ip_node` holds `uint8_t buff[MTU]`. `MTU` is a networking constant that currently sits in `asas/macro.h`. `ASAS_IP_NODE_PADDING` (516) sizes each node to 2048 bytes so that `buff` stays 16-byte aligned for `checksum()` in `src/net/checksum.c`.
+
+This is intentionally left unchanged for now. The planned fix keeps the generic pool machinery (`src/mm/pool_template.h`) in `mm` and moves the `conn_node` / `ip_node` definitions to their users in `net`, using a neutral handle type instead of `asas_epoll_fd_t`.
