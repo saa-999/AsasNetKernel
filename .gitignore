@@ -22,13 +22,23 @@ tests/reports/*.txt
 *.swp
 *.swo
 *~
+\#*\#
 .DS_Store
 Thumbs.db
+
+# Accidental editor directory created inside the repo (not project content)
+/~./
 
 # Compiled binaries
 asas_server
 asas-server
 /bin/
+/Alpha
+/benchmark_test
+tests/unit/checksum_test
+
+# Files kept on disk but out of version control
+_attic/
 
 # Valgrind output
 vgcore.*
