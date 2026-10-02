@@ -1,11 +1,11 @@
-#include "net/socket.h"
+#include "asas/net/socket.h"
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <netdb.h>
 #include <fcntl.h>
-#include "asas_platform.h"
- #include "compiler.h"
-#include  "asas_kerror.h"
+#include "asas/platform.h"
+ #include "asas/compiler.h"
+#include  "asas/kerror.h"
 #include <stdlib.h>
 #include <stddef.h>
 

@@ -1,7 +1,7 @@
 #ifndef ASAS_EVENTS_H
 #define ASAS_EVENTS_H
 
-#include "asas_platform.h"
+#include "asas/platform.h"
 #include <stdint.h>
 
 #if defined (__linux__) || defined (__gnu_linux__)

@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <unistd.h>
 #include <string.h>
-#include "net/asas_epoll.h"
+#include "asas/event/epoll.h"
 
 void test_event_dispatch() {
     printf("Running test_event_dispatch...\n");

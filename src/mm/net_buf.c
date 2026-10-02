@@ -1,8 +1,8 @@
-#include "Memory/Model/Fast/net_buf.h"
-#include "Memory/Model/Fast/Core/sys_alloc.h"
-#include "asas_kerror.h"
-#include "compiler.h"
-#include "macro.h"
+#include "asas/mm/net_buf.h"
+#include "sys_alloc.h"
+#include "asas/kerror.h"
+#include "asas/compiler.h"
+#include "asas/macro.h"
 
 #include <string.h>
 #include <stdint.h>

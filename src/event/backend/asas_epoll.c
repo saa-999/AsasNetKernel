@@ -1,8 +1,8 @@
-#include "event/model/epoll/asas_epoll.h"
-#include "compiler.h"
-#include "asas_kerror.h"
-#include "asas_platform.h"
-#include "event/model/asas_events.h"
+#include "asas/event/epoll.h"
+#include "asas/compiler.h"
+#include "asas/kerror.h"
+#include "asas/platform.h"
+#include "asas/event/events.h"
 #if defined (_WIN32) || defined (_WIN64)
 #include "wepoll.h"
 #endif

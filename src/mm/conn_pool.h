@@ -1,9 +1,9 @@
 #ifndef ASAS_CONN_POOL_H
 #define ASAS_CONN_POOL_H
-#include "compiler.h"
-#include "asas_kerror.h"
-#include "asas_platform.h"
-#include "macro.h"
+#include "asas/compiler.h"
+#include "asas/kerror.h"
+#include "asas/platform.h"
+#include "asas/macro.h"
 
 #include <stdint.h>
 #include <stddef.h>

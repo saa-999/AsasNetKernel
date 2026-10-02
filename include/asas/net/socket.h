@@ -1,6 +1,12 @@
+#ifndef ASAS_NET_SOCKET_H
+#define ASAS_NET_SOCKET_H
 
-#include "asas_platform.h"
+#include "asas/platform.h"
 #include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define TCP    0x001
 #define UDP    0x002
@@ -37,3 +43,9 @@ typedef struct socket{
 
  
 socket_t* init_socket(config_t *config);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ASAS_NET_SOCKET_H */

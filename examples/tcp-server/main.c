@@ -1,8 +1,8 @@
-#include "asas_kerror.h"
-#include "net/socket.h"
-//#include "event/model/epoll/asas_epoll.h"
-#include "Memory/Model/Fast/net_buf.h"
-//#include "asas_platform.h"
+#include "asas/kerror.h"
+#include "asas/net/socket.h"
+//#include "asas/event/epoll.h"
+#include "asas/mm/net_buf.h"
+//#include "asas/platform.h"
 #include <stdio.h>
 #include <stdlib.h>
 

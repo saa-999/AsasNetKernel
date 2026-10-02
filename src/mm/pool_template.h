@@ -1,11 +1,11 @@
 #ifndef ASAS_POOL_TEMPLATE_H
 #define ASAS_POOL_TEMPLATE_H
 
-#include "Memory/Model/Fast/conn_pool.h"
-#include "Memory/Model/Fast/Core/sys_alloc.h"
-#include "compiler.h"
-#include "macro.h"
-#include "asas_kerror.h"
+#include "conn_pool.h"
+#include "sys_alloc.h"
+#include "asas/compiler.h"
+#include "asas/macro.h"
+#include "asas/kerror.h"
 
 
 

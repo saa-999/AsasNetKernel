@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 
 #define ASAS_MAX_ALLOC_FROM_ARENA 4095      // Max size for standard arena allocation
 #define ASAS_DEFAULT_ARENA_SIZE (16 * 1024) // Default arena size (16 KB)
@@ -65,5 +69,9 @@ void* asas_arena_alloc(asas_arena_t *arena, size_t size);
  *          ASAS_MEM_FREE is processed last as a terminal operation.
  */
 void asas_arena_control(uint32_t flags, asas_arena_t *arena);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* ASAS_HTTP_ARENA_H */

@@ -1,5 +1,5 @@
-#include "net/protocols/utils/checksum.h"
-#include "compiler.h"
+#include "asas/net/checksum.h"
+#include "asas/compiler.h"
 
 #include <stdint.h>
 #include <assert.h>

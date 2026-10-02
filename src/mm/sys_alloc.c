@@ -1,6 +1,6 @@
-#include "Memory/Model/Fast/Core/sys_alloc.h"
-#include "asas_kerror.h"
-#include "compiler.h"
+#include "sys_alloc.h"
+#include "asas/kerror.h"
+#include "asas/compiler.h"
 
 #include <stddef.h>
 #include <stdint.h>

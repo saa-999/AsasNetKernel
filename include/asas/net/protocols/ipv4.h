@@ -1,10 +1,14 @@
 #ifndef IPV4_H
 #define IPV4_H
-#include "macro.h"
+#include "asas/macro.h"
 
 #include <stdint.h>
 #include <stddef.h>
-#include "compiler.h"
+#include "asas/compiler.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 PACK_BEGIN
 typedef struct {
@@ -106,4 +110,9 @@ static inline uint32_t ip_to_uint32(const char *ip) {
     res = (res << 8) | val;
     return res;
 }
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif

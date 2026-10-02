@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <unistd.h>
 #include <sys/epoll.h>
-#include "net/asas_epoll.h"
+#include "asas/event/epoll.h"
 
 // Tests the full lifecycle of an epoll engine: creation, control, wait, and destruction
 void test_epoll_lifecycle() {

@@ -32,6 +32,10 @@
     #define ASAS_THREAD_LOCAL __thread
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern ASAS_THREAD_LOCAL int8_t asas_last_kerror;
 extern ASAS_THREAD_LOCAL const char* asas_last_kerror_msg;
 extern ASAS_THREAD_LOCAL int32_t asas_last_os_error;
@@ -95,4 +99,9 @@ typedef enum {
 static inline const char *asas_kstrerror(void){
     return (asas_last_kerror_msg != NULL) ? asas_last_kerror_msg : "Asas::No error or unknown error";
 }
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif
