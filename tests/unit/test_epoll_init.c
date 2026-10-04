@@ -6,7 +6,7 @@
 
 void test_epoll_init_success() {
     printf("Running test_epoll_init_success...\n");
-    AsasEpollEngine *engine = asas_create(10);
+    AsasEngine_t *engine = asas_create(10);
     assert(engine != NULL);
     
     // We can't access epoll_fd directly as it's opaque, 
@@ -17,7 +17,7 @@ void test_epoll_init_success() {
 
 void test_epoll_init_invalid_params() {
     printf("Running test_epoll_init_invalid_params...\n");
-    AsasEpollEngine *engine = asas_create(0);
+    AsasEngine_t *engine = asas_create(0);
     assert(engine == NULL);
     
     engine = asas_create(-1);

@@ -15,10 +15,10 @@ double get_time_ms() {
 }
 
 void bench_throughput() {
-    AsasEpollEngine *engine = asas_create(1);
+    AsasEngine_t *engine = asas_create(1);
     int sv[2];
     socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
-    asas_control(engine, ASAS_CTL_ADD, sv[0], ASAS_PLLIN, NULL);
+    asas_control(engine, ASAS_CTL_ADD, sv[0], ASAS_POLLIN, NULL);
 
     asas_event_t events[1];
     char buf[1] = {0};
@@ -26,7 +26,7 @@ void bench_throughput() {
     double start = get_time_ms();
     for (int i = 0; i < ITERATIONS; i++) {
         write(sv[1], "a", 1);
-        asas_wait(engine, -1, events);
+        asas_wait(engine, -1, events, 1);
         read(sv[0], buf, 1);
     }
     double end = get_time_ms();
@@ -45,7 +45,7 @@ void bench_throughput() {
 
 void bench_registration() {
     int num_fds = 1000;
-    AsasEpollEngine *engine = asas_create(num_fds);
+    AsasEngine_t *engine = asas_create(num_fds);
     int *fds = malloc(sizeof(int) * num_fds * 2);
 
     for (int i = 0; i < num_fds; i++) {
@@ -57,7 +57,7 @@ void bench_registration() {
 
     double start = get_time_ms();
     for (int i = 0; i < num_fds; i++) {
-        asas_control(engine, ASAS_CTL_ADD, fds[i*2], ASAS_PLLIN, NULL);
+        asas_control(engine, ASAS_CTL_ADD, fds[i*2], ASAS_POLLIN, NULL);
     }
     double end = get_time_ms();
 

@@ -16,12 +16,12 @@ int main() {
     assert(asas_create(65537) == NULL);
 
     // Call asas_create(65536) → must succeed and return non-NULL
-    AsasEpollEngine *e1 = asas_create(65536);
+    AsasEngine_t *e1 = asas_create(65536);
     assert(e1 != NULL);
     asas_destroy(e1);
 
     // Call asas_create(64) → must succeed (normal usage)
-    AsasEpollEngine *e2 = asas_create(64);
+    AsasEngine_t *e2 = asas_create(64);
     assert(e2 != NULL);
     asas_destroy(e2);
 

@@ -1,30 +1,57 @@
-CC = gcc
-CFLAGS = -Wall -Wextra -g -I../include -I../src -I../third_party/wepoll
-LDFLAGS = -lssl -lcrypto -lpthread
+# AsasNetKernel test suite (Linux / POSIX)
+#
+#   make / make all   -> build every test under build/
+#   make test         -> build and run unit, edge_cases, security and bench tests
+#   make clean        -> remove build/
+#
+# The library sources are compiled once with the test flags (debug info,
+# assertions enabled) into build/libasas_test.a and linked into each test.
+# Every .c file in unit/, edge_cases/, security/ and bench/ is a test of its
+# own; bench/checksum/ holds manual benchmarks and is not built here.
+#
+# Extra compiler flags can be passed in, e.g. a sanitizer build:
+#   make clean test EXTRA_CFLAGS="-fsanitize=address,undefined"
 
-SRCS = ../src/event/backend/asas_epoll.c ../src/core/kerror.c
-UNIT_TESTS = unit/test_epoll_init unit/test_epoll_fd_management unit/test_epoll_event_dispatch unit/test_epoll_destroy
-EDGE_TESTS = edge_cases/test_epoll_edge_null
-PERF_TESTS = bench/test_epoll_bench_throughput
+CC     = gcc
+AR     = ar
+CFLAGS = -Wall -Wextra -g -MMD -MP -I../include -I../src $(EXTRA_CFLAGS)
+B      = build
 
-ALL_BINARIES = $(UNIT_TESTS) $(EDGE_TESTS) $(PERF_TESTS)
+LIB_SRCS = ../src/core/kerror.c \
+           ../src/mm/sys_alloc.c ../src/mm/net_buf.c ../src/mm/conn_pool.c \
+           ../src/event/backend/asas_epoll.c \
+           ../src/net/socket.c ../src/net/checksum.c ../src/net/protocols/ipv4.c
+LIB_OBJS = $(LIB_SRCS:../src/%.c=$(B)/lib/%.o)
+LIB      = $(B)/libasas_test.a
 
-all: $(ALL_BINARIES)
+TEST_SRCS = $(wildcard unit/*.c edge_cases/*.c security/*.c bench/*.c)
+TESTS     = $(TEST_SRCS:%.c=$(B)/%)
 
-unit/%: unit/%.c $(SRCS)
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+.PHONY: all test clean
 
-edge_cases/%: edge_cases/%.c $(SRCS)
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+all: $(TESTS)
 
-bench/%: bench/%.c $(SRCS)
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+$(B)/lib/%.o: ../src/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(LIB): $(LIB_OBJS)
+	$(AR) rcs $@ $^
+
+$(B)/%: %.c $(LIB)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $< $(LIB) -o $@
 
 test: all
-	@for t in $(ALL_BINARIES); do \
-		echo "Running $$t..."; \
-		./$$t; \
-	done
+	@fail=0; \
+	for t in $(TESTS); do \
+		echo "--- $$t"; \
+		./$$t || { echo "FAILED: $$t"; fail=1; }; \
+	done; \
+	if [ $$fail -ne 0 ]; then echo "SOME TESTS FAILED"; exit 1; fi; \
+	echo "ALL TESTS PASSED"
 
 clean:
-	rm -f $(ALL_BINARIES)
+	rm -rf $(B)
+
+-include $(LIB_OBJS:.o=.d) $(TESTS:=.d)
