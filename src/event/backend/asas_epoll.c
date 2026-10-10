@@ -44,7 +44,7 @@ AsasEngine_t * asas_create(int max_events){
 }
 void asas_destroy(AsasEngine_t * engine){
    if(UNLIKELY(engine == NULL)) ASAS_SET_ERR_VOID(ASAS_ERR_INVALID_ARGS,"[ASAS::asas_destroy] can't AsasEpollEngine by null ");
-   if(LIKELY(FD_RETURN(engine->fd))) {
+   if(LIKELY(!FD_RETURN(engine->fd))) {
        ASAS_EPOLL_CLOSE(engine->fd);
    }
    free(engine);

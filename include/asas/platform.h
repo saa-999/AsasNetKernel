@@ -44,7 +44,7 @@
 #include <unistd.h>
 typedef int asas_epoll_fd_t ;
 
-#define FD_RETURN(fd) fd < 0 
+#define FD_RETURN(fd) ((fd) < 0)
 
 #define ASAS_EPOLL_CLOSE(fd) close(fd)
 #elif  defined (_WIN32) || defined (_WIN64)
@@ -53,7 +53,7 @@ typedef int asas_epoll_fd_t ;
 #include <winsock2.h>
 
 typedef void* asas_epoll_fd_t ;
-#define FD_RETURN(fd) fd == NULL
+#define FD_RETURN(fd) ((fd) == NULL)
 #define ASAS_EPOLL_CLOSE(fd) epoll_close(fd)
 #define ASAS_SOCKET_CLOSE(fd) closesocket((SOCKET)(fd))
 #define ASAS_EPOLL_PORT_CLOSE(port) epoll_close(port)

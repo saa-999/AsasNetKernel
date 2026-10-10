@@ -1,5 +1,6 @@
 #include "asas/net/socket.h"
 #include <stdlib.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <netdb.h>
 #include <fcntl.h>
@@ -22,6 +23,9 @@ static asas_epoll_fd_t socket_fd(const char*ip ,const char *port  , int socket_t
   if(LIKELY(port == NULL))ASAS_SET_ERR_AND_RETURN(ASAS_ERR_INVALID_ARGS , "ASAS::NET (error socket_fd) port faild" , ASAS_ERR_INVALID_ARGS );
   
   struct addrinfo hints , *res, *p;
+  memset(&hints,0,sizeof(hints));
+
+  
   asas_epoll_fd_t fd = -1;
   int y = 1;
   hints.ai_family = famly;
@@ -31,7 +35,7 @@ static asas_epoll_fd_t socket_fd(const char*ip ,const char *port  , int socket_t
   if(getaddrinfo(ip , port , &hints , &res) != 0) ASAS_SET_ERR_AND_RETURN(ASAS_ERR_ADRRINFO_FAIL, "[NET-SOCKET] getaddrinfo failed.", ASAS_ERR_ADRRINFO_FAIL);
   
   for(p = res ; p != NULL ; p = p->ai_next){
-    fd = socket(p->ai_family , p->ai_socktype , p->ai_protocol);
+    fd = socket(p->ai_family , p->ai_socktype | SOCK_NONBLOCK  , p->ai_protocol);
     if(fd < 0) continue;
 
     setsockopt(fd ,SOL_SOCKET , SO_REUSEADDR ,&y , sizeof(int) );
@@ -45,17 +49,18 @@ static asas_epoll_fd_t socket_fd(const char*ip ,const char *port  , int socket_t
        ASAS_EPOLL_CLOSE(fd);
        fd = -1;
   }
-  if(p == NULL)return -50;
-  freeaddrinfo(res);
-
-    if(fd >= 0 && non_blocking(fd) != 0){
-    ASAS_EPOLL_CLOSE(fd);
-    return -1;
+  if(p == NULL){
+    freeaddrinfo(res);
+    return -55; // for now 
   }
-    if(p->ai_socktype == SOCK_DGRAM ){
+  
+     if(p->ai_socktype == SOCK_DGRAM ){
+      freeaddrinfo(res);
       return fd ;
     }
     
+     freeaddrinfo(res);
+ 
     if(listen(fd , 100)){
       ASAS_SET_ERR_AND_RETURN(ASAS_ERR_LISTEN_FAIL, "ASAS::NET listen fail " , ASAS_ERR_LISTEN_FAIL);
     }
