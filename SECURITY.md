@@ -16,7 +16,7 @@ AsasNetKernel uses a structured security audit workflow:
 2. **Remediation** — The `fix-overflow` skill patches confirmed vulnerabilities based on the detection report.
 3. **Verification** — Fixes are re-audited to confirm the vulnerability class has been addressed.
 
-The current audit report is available at [`check-overflow/asas-overflow.md`](check-overflow/asas-overflow.md).
+The current audit report is available at [`docs/reports/overflow-audit-2026-09-10.md`](docs/reports/overflow-audit-2026-09-10.md).
 
 ## Current Status
 

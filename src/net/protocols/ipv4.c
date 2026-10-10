@@ -1,7 +1,7 @@
-#include "net/protocols/ipv4.h"
-#include "net/protocols/utils/checksum.h"
-#include "compiler.h"
-#include "asas_kerror.h"
+#include "asas/net/protocols/ipv4.h"
+#include "asas/net/checksum.h"
+#include "asas/compiler.h"
+#include "asas/kerror.h"
 
 #include <stdint.h>
 #include <sys/types.h>

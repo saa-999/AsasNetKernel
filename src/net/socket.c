@@ -1,11 +1,11 @@
-#include "net/socket.h"
+#include "asas/net/socket.h"
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <netdb.h>
 #include <fcntl.h>
-#include "asas_platform.h"
- #include "compiler.h"
-#include  "asas_kerror.h"
+#include "asas/platform.h"
+#include "asas/compiler.h"
+#include  "asas/kerror.h"
 #include <stdlib.h>
 #include <stddef.h>
 
@@ -52,10 +52,13 @@ static asas_epoll_fd_t socket_fd(const char*ip ,const char *port  , int socket_t
     ASAS_EPOLL_CLOSE(fd);
     return -1;
   }
-  if(p->ai_socktype != SOCK_DGRAM){
-    if(listen(fd , 100))return -66;
-  }
-
+    if(p->ai_socktype == SOCK_DGRAM ){
+      return fd ;
+    }
+    
+    if(listen(fd , 100)){
+      ASAS_SET_ERR_AND_RETURN(ASAS_ERR_LISTEN_FAIL, "ASAS::NET listen fail " , ASAS_ERR_LISTEN_FAIL);
+    }
   return fd;
 }
 

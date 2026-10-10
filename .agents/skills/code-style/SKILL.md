@@ -76,9 +76,9 @@ golden_examples:
     - representative of a common pattern, not an edge case
     - short enough to serve as a direct in-context reference
   candidates:
-    - include/Memory/Model/pool_template.h
-    - src/Memory/Model/Fast/Core/conn_pool.c
-    - src/Memory/Model/Fast/Core/net_buf.c
+    - src/mm/pool_template.h
+    - src/mm/conn_pool.c
+    - src/mm/net_buf.c
   max_snippet_lines: 40
 
 rules_checklist:

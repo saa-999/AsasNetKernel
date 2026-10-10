@@ -12,8 +12,8 @@ module: Memory
 permissions:
   access: read-write
   scope:
-    - include/Memory/
-    - src/Memory/
+    - include/asas/mm/
+    - src/mm/
 
 tools:
   - ViewFile
@@ -22,7 +22,7 @@ tools:
 
 skills:
   - code-style
-  -  ow-level-minimal-deps 
+  - low-level-minimal-deps
 
 receives_commands_from:
   - manager-memory-001

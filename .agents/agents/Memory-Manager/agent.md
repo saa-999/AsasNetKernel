@@ -11,8 +11,8 @@ module: Memory
 permissions:
   access: read-only
   scope:
-    - include/Memory/
-    - src/Memory/
+    - include/asas/mm/
+    - src/mm/
 
 tools:
  # - ViewFile

@@ -4,12 +4,12 @@ Thank you for considering contributing to AsasNetKernel.
 
 ## Development Setup
 
-1. Install requirements: `gcc` (or `clang`), `make`, and `libssl-dev` (OpenSSL development headers).
+1. Install requirements: `gcc` (or `clang`) with `gcc-ar`, and `make`. The tests need a POSIX system (WSL on Windows).
 2. Clone the repository.
-3. Build the project using the scripts in `scripts/` (see the [Install section](README.md#install) for current build status).
-4. Run tests: `cd tests && make test`.
+3. Build the project with `make` from the repository root (or `scripts/build.sh`). Output goes to `build/`; see the [development guide](docs/development.md#building).
+4. Run tests: `make test` (or `cd tests && make test`). One test currently fails because of a known defect in `src/net/socket.c`; see [Test Status](docs/development.md#test-status).
 
-> **Note:** The root build system is under construction — there is no root `Makefile` yet. See the [README](README.md#install) for details on current limitations.
+> **Note:** Changes to the Memory subsystem (`include/asas/mm/`, `src/mm/`) follow the `memory-pipeline` workflow described in `CLAUDE.md`.
 
 ## Branch Naming Convention
 - `fix/<issue>` for bug fixes

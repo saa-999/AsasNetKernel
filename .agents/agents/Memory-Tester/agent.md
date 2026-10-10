@@ -12,8 +12,8 @@ module: Memory
 permissions:
   access: read-execute
   scope:
-    - include/Memory/
-    - src/Memory/
+    - include/asas/mm/
+    - src/mm/
   execute_tools:
     - check-overflow
 

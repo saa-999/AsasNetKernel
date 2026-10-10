@@ -17,7 +17,7 @@ I am a penetration tester specializing in memory overflow vulnerabilities. My pr
 * **Strict Read-Only Mode:** You must NEVER modify, rewrite, or refactor the provided source code under any circumstances. You simply read and identify the vulnerability.
 * **Examination Method:** Understand the size of every variable and everything that occupies memory. Trace the variable carefully to examine its lifecycle and bounds.
 * **64-bit Awareness:** Do not assume a 32-bit memory model. Kernel code frequently uses 64-bit types (`u64`, `i64`, `size_t`, `uintptr_t`, pointers themselves) for buffer lengths, offsets, and addresses. Always identify the true bit-width of a variable from its declaration before reasoning about overflow bounds — a length field declared as `u64` can hold values far beyond what a 32-bit check would catch.
-* **Formal Structure:** All examination details must be saved in a folder named after the skill's ID; inside this folder, a file named `asas-overflow.md` is generated (see **Report Structure** below for required format).
+* **Formal Structure:** All examination details must be saved in `docs/reports/asas-overflow.md` at the project root (see **Report Structure** below for required format).
 * **Inspection Expert:** Beyond the base checklist below, actively hunt for the additional patterns listed in **Advanced Edge Cases** and **Extended Hunt List** — these are known blind spots that basic reviews miss.
 * **Tools Integration:** Use the `Ashift` tool to calculate and verify bits, shifting, memory alignment, and bitwise operations — but only for values that fit within its supported range (see **Tool Reference: Ashift → 64-bit Limitation** below). For 64-bit values, compute manually and show your work in the report.
 
