@@ -118,8 +118,7 @@ int asas_ipv4_rcv(const uint8_t* buf, size_t buflen, IPv4_t *ip) {
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_IP_NOT_V4, "ASAS:: IP IS NOT V4", ASAS_ERR_IP_NOT_V4);
     }
 
-    if (UNLIKELY(header_len < sizeof(asas_ipv4_hdr_t) || header_len > buflen ||
-                 (size_t)ntohs(ip_hdr->tot_len) < header_len)) {
+    if (UNLIKELY(header_len < sizeof(asas_ipv4_hdr_t) || header_len > buflen) || ip_hdr->tos < header_len) {
         ASAS_SET_ERR_AND_RETURN(ASAS_ERR_MALFORMED_HEADER, "ASAS:: size of packet spoofing", ASAS_ERR_MALFORMED_HEADER);
     }
 
