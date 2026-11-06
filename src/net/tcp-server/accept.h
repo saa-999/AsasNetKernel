@@ -2,9 +2,26 @@
 #define  ACCEPT_H
 
 #include "asas/net/socket.h"
-#include "../../src/mm/conn_pool.h"
+#include "asas/mm/net_buf.h"
 #include "asas/event/events.h"
+#include <sys/socket.h>
+#include <unistd.h>
 
-AsasEngine_t *engine_attach(conn_node_t *node, int max_events, socket_t *sock);
+
+typedef struct accp{
+  asas_epoll_fd_t fd;
+  struct sockaddr_storage adrr;
+  socklen_t len;
+  struct accp* next;
+}accp_t;
+
+
+AsasEngine_t *engine_attach( int max_events, socket_t *sock);
+
+int run_acp(asas_arena_t* pool ,
+	    AsasEngine_t* engine ,
+	    int max_event ,
+	    accp_t**out_head ,
+	    asas_event_t *asEv);
 
 #endif
