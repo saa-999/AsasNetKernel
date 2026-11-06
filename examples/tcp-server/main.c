@@ -1,3 +1,4 @@
+#include "asas/event/events.h"
 #include "asas/kerror.h"
 #include "asas/net/socket.h"
 //#include "asas/event/epoll.h"
@@ -5,6 +6,9 @@
 //#include "asas/platform.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include "../../src/net/tcp-server/accept.h"
+#include <arpa/inet.h>
+#include <netinet/in.h>
 
 #define TCP_ARG    "-tcp"
 #define UDP_ARG    "-udp"
@@ -16,24 +20,98 @@
 #define TCP_PENDING 0x001
 #define UDP_PENDING 0x002
 
+static void print_conn(accp_t *c)
+{
+    char ip[INET6_ADDRSTRLEN];
+    int port = 0;
+
+    if (c->adrr.ss_family == AF_INET) {
+        struct sockaddr_in *a = (struct sockaddr_in *)&c->adrr;
+        inet_ntop(AF_INET, &a->sin_addr, ip, sizeof ip);
+        port = ntohs(a->sin_port);
+    } else if (c->adrr.ss_family == AF_INET6) {
+        struct sockaddr_in6 *a = (struct sockaddr_in6 *)&c->adrr;
+        inet_ntop(AF_INET6, &a->sin6_addr, ip, sizeof ip);
+        port = ntohs(a->sin6_port);
+    } else {
+        snprintf(ip, sizeof ip, "unknown");
+    }
+
+    printf("new connection: fd=%d ip=%s port=%d\n", c->fd, ip, port);
+}
+
 static inline config_t* press(int argc, char* argv[], config_t* config);
 static int chareq(const char* y, const char* x);
+static int run(asas_arena_t *pool ,  accp_t**out_head , AsasEngine_t *engine);
 
 int main(int argc, char* argv[]){
+  
   asas_arena_t* pool = asas_arena_create(4094);
   config_t *config = (config_t*)asas_arena_alloc(pool, sizeof(config_t));
+
+  
   if(config == NULL) return -1;
   config->ip = (ip_config_t*)asas_arena_alloc(pool, sizeof(ip_config_t));
   if(config->ip == NULL) return -1;
   config->port = NULL;
   config = press(argc, argv, config);
-  if(config == NULL) return -1; 
+  if(config == NULL) return -1;
+  
   socket_t* sock = init_socket(config);
   puts("server is run");
-  while(1){
-
-  }
+  
+  AsasEngine_t *engine = engine_attach(10, sock);
+  accp_t** out_head = asas_arena_alloc(pool , sizeof(accp_t*) * 10);
+      while (1) {
+        
+        int r = run(pool ,out_head , engine);
+        printf("result: %d\n", r);
+	
+	for (accp_t *c = *out_head; c != NULL; c = c->next)
+        print_conn(c);
 }
+      
+}
+
+
+
+int run(asas_arena_t *pool ,  accp_t**out_head ,AsasEngine_t *engine){
+
+
+  if(engine == NULL){
+    printf("ENGINE: %s" , asas_kstrerror());
+    return -1;
+  }
+  asas_event_t *asEn = asas_arena_alloc(pool, sizeof(*asEn) * 10);
+  int sc = run_acp(pool , engine
+		   , 10,
+		   out_head
+		   , asEn);
+
+  
+  return sc;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 static inline config_t* press(int argc, char* argv[], config_t* config){
   uint8_t pending = 0; 
