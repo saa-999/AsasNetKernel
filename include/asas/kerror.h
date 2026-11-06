@@ -66,7 +66,10 @@ typedef enum {
     ASAS_ERR_ADRRINFO_FAIL = -22,
     ASAS_ERR_BIND_FAIL = -23,
     ASAS_ERR_LISTEN_FAIL = -24,
-    ASAS_ERR_NOMEM = -25
+    ASAS_ERR_NOMEM = -25,
+    ASAS_ERR_EPOLL_CTL_FAIL = -26,
+    ASAS_ERR_WOULDBLOCK = -27,
+    ASAS_ERR_ACCEPT_FAIL  = -28
 } asas_kerror_t;
 
 
