@@ -43,3 +43,4 @@ _attic/
 # Valgrind output
 vgcore.*
 valgrind-*.log
+/tcp-server
