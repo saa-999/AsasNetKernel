@@ -81,10 +81,14 @@ int asas_wait(AsasEngine_t*engine , int timeout_ms , asas_event_t *events , int 
   int fetch_count = (max_events < engine->max_event) ? max_events : engine->max_event;
 
   int n_ready = epoll_wait(engine->fd , engine->internal_events , fetch_count , timeout_ms);
+   
 
-  if(UNLIKELY(n_ready == -1)){
-    if(errno == EINTR) return 0;
-    ASAS_SET_ERR_AND_RETURN(ASAS_ERR_EPOLL_WAIT_FAIL, "[ASAS::epoll_wait] Fatal: Failed to wait for events.", -1);
+  if(UNLIKELY(n_ready < 0)){
+    if(errno == EINTR){
+       return 0;
+      }
+
+   ASAS_SET_ERR_AND_RETURN(ASAS_ERR_EPOLL_WAIT_FAIL, "[ASAS::epoll_wait] Fatal: Failed to wait for events.", ASAS_ERR_EPOLL_WAIT_FAIL);
   }
 
   for(int i = 0 ; i < n_ready ; i++){
