@@ -104,6 +104,7 @@ socket_t* init_socket(config_t *config){
     }
 
     node->fd    = fd;
+    node->kind = SOCKET;
     node->flags = (res->flags & TCP) ? TCP : UDP;
     node->next  = NULL;
 
