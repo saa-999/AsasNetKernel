@@ -7,8 +7,13 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+enum{
+  CLIENT,
+  SOCKET
+};
 
 typedef struct accp{
+  uint8_t kind;
   asas_epoll_fd_t fd;
   struct sockaddr_storage adrr;
   socklen_t len;

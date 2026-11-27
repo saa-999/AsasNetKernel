@@ -36,7 +36,8 @@ typedef struct config{
 
 typedef struct socket{
   asas_epoll_fd_t fd ;
-  uint8_t flags; 
+  uint8_t flags;
+  uint8_t kind;
   struct socket *next;
 }socket_t;
 

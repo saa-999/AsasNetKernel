@@ -61,8 +61,9 @@ static int tcp_accept4(asas_arena_t* pool , socket_t* sock ,accp_t** out_head){
    accp_t* conn = (accp_t*)asas_arena_alloc(pool , sizeof(accp_t));
    
    conn->fd = fd;
+   conn->kind = CLIENT;
    conn->len = len;
-
+   
    memcpy(&conn->adrr , &storage , len);
 
    conn->next = head;
