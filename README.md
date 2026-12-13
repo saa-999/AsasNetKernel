@@ -18,4 +18,9 @@ Not yet. There is no release and no stable API.
 Star or watch the repo to know when the beta is out.
 
 ## License
-To be decided.
+## License
+MIT. See [LICENSE](LICENSE).
+
+> [!NOTE]
+> I'm a student, so I work on this project in my free time.
+> Updates may be slow during my study periods.
